@@ -1,8 +1,5 @@
 (defun projectile-after-switch-project-hook ()
-  (magit-status)
-  (delete-other-windows)
-  (sta:tree))
-  ;;(ace-select-window))
+  (sta:project-layout (projectile-project-root)))
 
 ;; Projectile calls this outside redisplay and caches the result. A live
 ;; (:eval ...) in the lighter ran projectile-project-name during redisplay and

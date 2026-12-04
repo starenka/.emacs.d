@@ -13,13 +13,12 @@
 
 ;;; projectile-after-switch-project-hook
 
-(ert-deftest projectile-test-after-switch-project-hook-call-order ()
-  (let ((calls nil))
-    (cl-letf (((symbol-function 'magit-status) (lambda (&rest _) (push 'magit-status calls)))
-              ((symbol-function 'sta:tree) (lambda (&rest _) (push 'sta:tree calls)))
-              ((symbol-function 'delete-other-windows) (lambda (&rest _) (push 'delete-other-windows calls))))
+(ert-deftest projectile-test-after-switch-project-hook-builds-project-layout ()
+  (let (got)
+    (cl-letf (((symbol-function 'projectile-project-root) (lambda (&rest _) "/x/proj/"))
+              ((symbol-function 'sta:project-layout) (lambda (root) (push root got))))
       (projectile-after-switch-project-hook)
-      (should (equal (reverse calls) '(magit-status delete-other-windows sta:tree))))))
+      (should (equal got '("/x/proj/"))))))
 
 ;;; sta:projectile-mode-line
 

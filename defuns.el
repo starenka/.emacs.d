@@ -500,6 +500,48 @@ Forge faces set :foreground to the symbol `reset', which dimmer passes to
   (treemacs-add-and-display-current-project-exclusively))
 
 
+;; let-bound below; must be special or the binding would be lexical
+(defvar magit-display-buffer-function)
+
+(defun sta:project-layout (root)
+  "Arrange the frame for the project at ROOT, reusing its existing buffers.
+  [treemacs | magit-log | magit-status]
+  [         | vterm                   ]
+Treemacs is a side window (`treemacs-display-in-side-window'), so only the
+three main windows are split here.
+Idempotent: buffers are looked up, never duplicated, so switching to an
+already-open project only re-arranges windows.  Leaves the log pane selected."
+  (let* ((root (file-name-as-directory (expand-file-name root)))
+         (default-directory root)
+         (name (projectile-project-name root))
+         (log (progn (delete-other-windows) (selected-window)))
+         (vterm-win (split-window log (- (max 8 (round (* (window-height log) 0.3)))) 'below))
+         (status (split-window log nil 'right)))
+    ;; treemacs leaves its own buffer current; magit and vterm resolve the repo
+    ;; from the current buffer's default-directory, so keep that on ROOT.
+    (save-current-buffer (sta:tree))
+    (cl-flet ((show-magit (win fn)
+                (let ((default-directory root)
+                      (magit-display-buffer-function
+                       (lambda (buf) (set-window-buffer win buf) win)))
+                  (funcall fn))))
+      (show-magit log (lambda ()
+                        (pcase-let ((`(,args ,files) (magit-log-arguments)))
+                          (magit-log-setup-buffer (list "HEAD") args files))))
+      (show-magit status (lambda () (magit-status-setup-buffer root))))
+    (require 'multi-vterm)
+    (let* ((fresh (not (get-buffer (multi-vterm-project-get-buffer-name))))
+           (buf (multi-vterm-get-buffer 'project)))
+      (when fresh (with-current-buffer buf (multi-vterm-internal)))
+      (set-window-buffer vterm-win buf)
+      ;; only on creation: re-typing into a live shell would clobber its prompt
+      (when fresh
+        (with-current-buffer buf
+          (vterm-send-string (format "workon %s" name))
+          (vterm-send-return))))
+    (select-window log)
+    nil))
+
 (defun sta:yank-pop ()
   "Copies item from killring"
   (interactive)
