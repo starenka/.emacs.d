@@ -988,3 +988,14 @@ selection, etc.) - kept as a stable, sta:-namespaced entry point. Honors
     (write-region report nil file nil 'silent)
     (message "sta:diagnose: wrote %s" file)
     file))
+
+;;; python env
+
+(defun sta:python-lsp-fallback ()
+  "Drop pet's buffer-local pylsp command when the project venv has no pylsp.
+pet sets it to (nil) in that case, which would stop lsp-mode from starting
+the globally configured server."
+  (when (and (local-variable-p 'lsp-pylsp-server-command)
+             (consp lsp-pylsp-server-command)
+             (null (car lsp-pylsp-server-command)))
+    (kill-local-variable 'lsp-pylsp-server-command)))
