@@ -20,7 +20,12 @@
          (lsp-mode . lsp-enable-which-key-integration))
   :config
   (setq
-   lsp-auto-guess-root t
+   ;; ruff is multi-root by default: on start it gets *every* folder from
+   ;; ~/.emacs.d/.lsp-session-v1 and indexes them all (slow). One root per project.
+   ;; Must be set before lsp-ruff loads (it is read at client registration).
+   lsp-ruff-multi-root nil
+   ;; nil: prompt instead of silently adding site-packages/stubs/~ as roots
+   lsp-auto-guess-root nil
    ;; https://emacs-lsp.github.io/lsp-mode/tutorials/how-to-turn-off/
    lsp-modeline-diagnostics-mode nil
    lsp-headerline-breadcrumb-enable nil
