@@ -389,17 +389,6 @@ WHAT is one of `file-path', `file-name', `directory', `line-reference',
   (vterm-send-return)
   (vterm-send-C-l))
 
-(defun sta:spawn-vterm-and-activate-venv-if-py-project ()
-  "If pyvenv-virtual-env-name is set (.dir-locals f.e.) and it 'is a python project', spawn term with virtualenv"
-  (require 'projectile)
-  (require 'multi-vterm)
-  (require 'pyvenv)
-
-  (if (and (alist-get 'pyvenv-workon file-local-variables-alist) pyvenv-virtual-env-name)
-      (progn
-        (multi-vterm-project)
-        (sta:activate-venv-in-project-vterm pyvenv-virtual-env-name))))
-
 (defun sta:llm-offtopic-agent-shell (dir)
   "Open an agent-shell in DIR, a persistent session directory."
   (require 'agent-shell)
