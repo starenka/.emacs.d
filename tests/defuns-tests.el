@@ -1336,3 +1336,99 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
 (ert-deftest defuns-test-prune-projects-keeps-remote-untouched ()
   (should (equal (car (sta:projectile-prune-known-projects '("/ssh:host:/srv/app/")))
                  '("/ssh:host:/srv/app/"))))
+
+;;; sta:project-layout
+
+(defvar defuns-tests--layout-sent nil)
+(defvar defuns-tests--layout-dirs nil)
+
+(defmacro defuns-tests--with-project-layout (&rest body)
+  "Run BODY with magit/treemacs/vterm replaced by fakes that reuse buffers by name."
+  `(let ((defuns-tests--layout-sent nil)
+         (defuns-tests--layout-dirs nil)
+         ;; load first: requiring inside the body would overwrite the fakes
+         (_ (require 'multi-vterm))
+         (magit-display-buffer-function nil))
+     (unwind-protect
+         (cl-letf* (((symbol-function 'projectile-project-name) (lambda (&rest _) "proj"))
+                    ((symbol-function 'sta:tree)
+                     ;; the real treemacs shows up as a left side window
+                     ;; like real treemacs it also leaves a foreign buffer current
+                     (lambda () (select-window
+                                 (display-buffer-in-side-window
+                                  (get-buffer-create "*t-tree*") '((side . left))))
+                       (set-buffer "*t-tree*")
+                       (setq default-directory "/elsewhere/")))
+                    ((symbol-function 'magit-log-arguments) (lambda (&rest _) (list '("--graph") nil)))
+                    ((symbol-function 'magit-log-setup-buffer)
+                     (lambda (revs args files &rest _)
+                       (should (and (listp revs) (equal args '("--graph")) (null files)))
+                       (push (cons 'log default-directory) defuns-tests--layout-dirs)
+                       (let ((b (get-buffer-create "*t-log*")))
+                         (funcall magit-display-buffer-function b) b)))
+                    ((symbol-function 'magit-status-setup-buffer)
+                     (lambda (&optional dir)
+                       (push (cons 'status (or dir default-directory)) defuns-tests--layout-dirs)
+                       (let ((b (get-buffer-create "*t-status*")))
+                         (funcall magit-display-buffer-function b) b)))
+                    ((symbol-function 'multi-vterm-project-get-buffer-name) (lambda () "*t-vterm*"))
+                    ((symbol-function 'multi-vterm-get-buffer)
+                     (lambda (&rest _)
+                       (push (cons 'vterm default-directory) defuns-tests--layout-dirs)
+                       (get-buffer-create "*t-vterm*")))
+                    ((symbol-function 'multi-vterm-internal) #'ignore)
+                    ((symbol-function 'vterm-send-string)
+                     (lambda (s &rest _) (push s defuns-tests--layout-sent)))
+                    ((symbol-function 'vterm-send-return) #'ignore))
+           (save-window-excursion
+             (delete-other-windows)
+             ,@body))
+       (dolist (b '("*t-tree*" "*t-log*" "*t-status*" "*t-vterm*"))
+         (when (get-buffer b) (kill-buffer b))))))
+
+(defun defuns-tests--win (name)
+  (get-buffer-window name))
+
+(ert-deftest defuns-test-project-layout-arranges-windows ()
+  (defuns-tests--with-project-layout
+   (sta:project-layout "/tmp/")
+   (let ((tree (defuns-tests--win "*t-tree*")) (log (defuns-tests--win "*t-log*"))
+         (status (defuns-tests--win "*t-status*")) (vt (defuns-tests--win "*t-vterm*")))
+     (should (and tree log status vt))
+     (should (= 4 (length (window-list))))
+     (should (window-parameter tree 'window-side))
+     ;; tree | log | status, left to right; only log and status on top
+     (should (< (window-left-column tree) (window-left-column log) (window-left-column status)))
+     (should (= (window-top-line log) (window-top-line status)))
+     ;; vterm under log+status, spanning both
+     (should (> (window-top-line vt) (window-top-line log)))
+     (should (= (window-left-column vt) (window-left-column log)))
+     (should (= (+ (window-left-column vt) (window-total-width vt))
+                (+ (window-left-column status) (window-total-width status))))
+     ;; the log pane is the active one
+     (should (eq (selected-window) log)))))
+
+(ert-deftest defuns-test-project-layout-uses-project-root ()
+  (defuns-tests--with-project-layout
+   (sta:project-layout "/tmp")
+   (should (equal (sort (mapcar #'car defuns-tests--layout-dirs) #'string<)
+                  '(log status vterm)))
+   (dolist (e defuns-tests--layout-dirs)
+     (should (equal (cdr e) "/tmp/")))))
+
+(ert-deftest defuns-test-project-layout-sends-workon-once ()
+  (defuns-tests--with-project-layout
+   (sta:project-layout "/tmp/")
+   (should (equal defuns-tests--layout-sent '("workon proj")))
+   ;; vterm buffer now exists: a second switch must not type into it again
+   (sta:project-layout "/tmp/")
+   (should (equal defuns-tests--layout-sent '("workon proj")))))
+
+(ert-deftest defuns-test-project-layout-is-idempotent ()
+  (defuns-tests--with-project-layout
+   (sta:project-layout "/tmp/")
+   (let ((bufs (buffer-list)) (edges (mapcar #'window-edges (window-list))))
+     (sta:project-layout "/tmp/")
+     (should (equal (buffer-list) bufs))
+     (should (equal (mapcar #'window-edges (window-list)) edges))
+     (should (eq (selected-window) (defuns-tests--win "*t-log*"))))))
