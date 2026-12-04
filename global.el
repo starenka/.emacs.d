@@ -403,10 +403,26 @@
 ;;  :config
 ;;  (mini-frame-mode +1))
 
+;; Picks the project's .venv (also uv/poetry/pipenv/pyenv/conda) per buffer and
+;; points flycheck, formatters and lsp at it. Needs `dasel' on PATH.
+(use-package pet :ensure t)
+
 ;; dash
 (use-package devdocs
   :ensure t
   :config
+  ;; M-x devdocs-install
+  (setq-default devdocs-current-docs '("django~6.0"
+                                       ;;"elisp"
+                                       "html"
+                                       "http"
+                                       ;;"javascript"
+                                       "lua~5.4"
+                                       "postgresql~18"
+                                       "python~3.14"
+                                       "python~3.9"
+                                       "numpy~2.4"
+                                       "redis"))
   (add-hook 'devdocs-mode-hook (lambda () (text-scale-set 2))))
 
 ;; jump to char/word
