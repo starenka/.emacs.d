@@ -520,6 +520,8 @@ already-open project only re-arranges windows.  Leaves the log pane selected."
     ;; treemacs leaves its own buffer current; magit and vterm resolve the repo
     ;; from the current buffer's default-directory, so keep that on ROOT.
     (save-current-buffer (sta:tree))
+    ;; a fresh daemon only has magit autoloads; `magit-log-arguments' isn't one
+    (require 'magit)
     (cl-flet ((show-magit (win fn)
                 (let ((default-directory root)
                       (magit-display-buffer-function
