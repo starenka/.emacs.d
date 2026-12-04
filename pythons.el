@@ -17,17 +17,14 @@
                                                                  "redis"))))
 
 
-(use-package pyvenv
-  :ensure t
-  :diminish
-  :init
-  (setenv "WORKON_HOME" "/data/.envs")
-  :config
-  (setq pyvenv-mode-line-indicator
-        '(pyvenv-virtual-env-name ("[venv:" pyvenv-virtual-env-name "] ")))
-  (pyvenv-mode 1)
-  ;;(pyvenv-tracking-mode 1) ;; this kills cpu bigtime
-  )
+;; Picks the project's .venv (also uv/poetry/pipenv/pyenv/conda) per buffer and
+;; points flycheck, formatters and lsp at it. Needs `dasel' on PATH.
+(use-package pet :ensure t)
+
+;; Depth matters: pet must configure the buffer before the fallback, and both
+;; before lsp-deferred (on python-mode-hook, which runs after the base hook).
+(add-hook 'python-base-mode-hook #'pet-mode -10)
+(add-hook 'python-base-mode-hook #'sta:python-lsp-fallback -5)
 
 (setq python-indent-guess-indent-offset nil
       python-indent-guess-indent-offset-verbose nil)
