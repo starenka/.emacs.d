@@ -1299,3 +1299,40 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
           (sta:new-project root)
           (should (file-directory-p (expand-file-name ".git" root))))
       (delete-directory root t))))
+
+;;; sta:projectile-prune-known-projects
+
+(ert-deftest defuns-test-prune-projects-drops-missing-dirs ()
+  (let ((root (make-temp-file "prune" t)))
+    (unwind-protect
+        (let ((live (file-name-as-directory root))
+              (dead (file-name-as-directory (expand-file-name "gone" root))))
+          (should (equal (sta:projectile-prune-known-projects (list live dead))
+                         (list (list live) (list dead) nil))))
+      (delete-directory root t))))
+
+(ert-deftest defuns-test-prune-projects-dedupes-symlinks-keeping-first ()
+  (let* ((root (make-temp-file "prune" t))
+         (real (file-name-as-directory (expand-file-name "real" root)))
+         (link (file-name-as-directory (expand-file-name "link" root))))
+    (unwind-protect
+        (progn
+          (make-directory real)
+          (make-symbolic-link real (directory-file-name link))
+          (should (equal (sta:projectile-prune-known-projects (list link real))
+                         (list (list link) nil (list real))))
+          (should (equal (sta:projectile-prune-known-projects (list real link))
+                         (list (list real) nil (list link)))))
+      (delete-directory root t))))
+
+(ert-deftest defuns-test-prune-projects-dedupes-missing-trailing-slash ()
+  (let ((root (make-temp-file "prune" t)))
+    (unwind-protect
+        (should (equal (car (sta:projectile-prune-known-projects
+                             (list (file-name-as-directory root) root)))
+                       (list (file-name-as-directory root))))
+      (delete-directory root t))))
+
+(ert-deftest defuns-test-prune-projects-keeps-remote-untouched ()
+  (should (equal (car (sta:projectile-prune-known-projects '("/ssh:host:/srv/app/")))
+                 '("/ssh:host:/srv/app/"))))

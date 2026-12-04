@@ -171,6 +171,34 @@ none exists, or if the current buffer is already a term."
     (projectile-add-known-project dir)
     (projectile-switch-project-by-name dir)))
 
+(defun sta:projectile-prune-known-projects (projects)
+  "Split PROJECTS into (KEPT MISSING DUPLICATES).
+MISSING are local dirs that no longer exist; DUPLICATES resolve (via symlinks)
+to a dir already kept, so the first occurrence wins. Remote paths are never
+stat'ed (slow, may hang) and are only deduped textually."
+  (let (kept missing dupes (seen (make-hash-table :test #'equal)))
+    (dolist (p projects)
+      (let ((key (if (file-remote-p p)
+                     p
+                   (let ((dir (expand-file-name p)))
+                     (and (file-directory-p dir)
+                          (file-name-as-directory (file-truename dir)))))))
+        (cond ((null key) (push p missing))
+              ((gethash key seen) (push p dupes))
+              (t (puthash key t seen) (push p kept)))))
+    (list (nreverse kept) (nreverse missing) (nreverse dupes))))
+
+(defun sta:projectile-prune-projects ()
+  "Drop deleted and symlink-duplicate entries from projectile's known projects."
+  (interactive)
+  (pcase-let ((`(,kept ,missing ,dupes)
+               (sta:projectile-prune-known-projects projectile-known-projects)))
+    (setq projectile-known-projects kept)
+    (projectile-save-known-projects)
+    (message "Projectile: removed %d missing, %d duplicate (kept %d)"
+             (length missing) (length dupes) (length kept))
+    (list kept missing dupes)))
+
 (defun sta:sudo-edit (&optional arg)
   "Edit currently visited file as root.
 
