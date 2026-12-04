@@ -1,5 +1,12 @@
 ;; apt install ansible-lint
 ;; pip install yammlint --user
+;; hadolint: manually installed release binary in ~/.local/bin (no apt/uv package).
+;; To update (verify checksum, then replace the binary):
+;;   cd $(mktemp -d) && gh release download -R hadolint/hadolint \
+;;     -p hadolint-linux-x86_64 -p checksums.sha256 \
+;;   && grep hadolint-linux-x86_64 checksums.sha256 | sha256sum -c - \
+;;   && chmod +x hadolint-linux-x86_64 \
+;;   && mv hadolint-linux-x86_64 ~/.local/bin/hadolint
 (use-package flycheck
   :ensure t
   :config
