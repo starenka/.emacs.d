@@ -53,9 +53,10 @@
 
 ;; https://pawelbx.github.io/emacs-theme-gallery/
 (defvar favourite-themes '(
-                           hemisu-light
-                           adwaita-dark
-                           ;; twilight-bright
+                           twilight-bright
+                           hemisu-dark
+                           ;; adwaita-dark
+                           ;; hemisu-light
                            ;; tsdh-light
                            ;; alect-light
                            ;; monokai
