@@ -757,6 +757,9 @@
 ;; to store the API key in ~/.vibe/.env (agent-shell uses the CLI's own credentials).
 (use-package agent-shell
   :ensure t
+  :bind (:map agent-shell-mode-map
+         ("C-c C-y" . agent-shell-copy-last-output)
+         ("C-c C-d" . agent-shell-copy-as-markdown))
   :config
   (setq agent-shell-agent-configs
         (list #'agent-shell-anthropic-make-claude-code-config
