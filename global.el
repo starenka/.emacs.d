@@ -753,12 +753,15 @@
 
 
 ;; bun install -g @agentclientprotocol/claude-agent-acp @zed-industries/codex-acp @openai/codex @github/copilot
+;; mistral vibe (free tier): uv tool install mistral-vibe, then run `vibe --setup' once
+;; to store the API key in ~/.vibe/.env (agent-shell uses the CLI's own credentials).
 (use-package agent-shell
   :ensure t
   :config
   (setq agent-shell-agent-configs
         (list #'agent-shell-anthropic-make-claude-code-config
               #'agent-shell-github-make-copilot-config
+              #'agent-shell-mistral-make-config
               #'agent-shell-openai-make-codex-config)
         agent-shell-chat-mode-enabled nil))
 
