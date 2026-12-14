@@ -760,7 +760,11 @@
               #'agent-shell-github-make-copilot-config
               #'agent-shell-mistral-make-config
               #'agent-shell-openai-make-codex-config)
-        agent-shell-chat-mode-enabled nil))
+        agent-shell-chat-mode-enabled nil)
+  ;; Always start fresh: skips the resume-session / "New shell" prompts on every
+  ;; entry point (C-x l a, llm-offtopic, project switches). To resume an old
+  ;; session, bind this to `prompt' for one call.
+  (setopt agent-shell-session-strategy 'new))
 
 ;; (use-package eca
 ;;   :vc (:url "https://github.com/editor-code-assistant/eca-emacs" :rev :newest))
