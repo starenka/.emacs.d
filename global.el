@@ -34,8 +34,6 @@
   lock-file-name-transforms '(("\\`/.*/\\([^/]+\\)\\'" "/tmp/emacs/\\1" t))
   bookmark-save-flag 1 ;; save bmarks
   load-prefer-newer t ;; always get newest files
-  gc-cons-threshold 100000000 ;; http://bling.github.io/blog/2016/01/18/why-are-you-changing-gc-cons-threshold/
-  ;; gc-cons-threshold most-positive-fixnum
   undo-limit 633459
   frame-inhibit-implied-size t ;; Don't resize frame as i use tiling manager (saves startup time)
   ;; Important with Awesome: let the WM size the frame in pixels instead of

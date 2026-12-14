@@ -2,6 +2,13 @@
 (setenv "LSP_USE_PLISTS" "true")
 (setq load-prefer-newer t)
 
+;; No GC while loading the config (saves ~50ms); the steady-state value is set
+;; once startup is done, so global.el must not lower it mid-init.
+;; http://bling.github.io/blog/2016/01/18/why-are-you-changing-gc-cons-threshold/
+(setq gc-cons-threshold most-positive-fixnum)
+(add-hook 'emacs-startup-hook
+          (lambda () (setq gc-cons-threshold 100000000)))
+
 ;; init.el calls (package-initialize) itself; loading package.el earlier makes
 ;; straight warn about loading packages twice.
 (setq package-enable-at-startup nil)
