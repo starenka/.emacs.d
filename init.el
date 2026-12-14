@@ -20,18 +20,6 @@
                           
 (package-initialize)
 
-;; el-get (legacy; consider consolidating — three package managers run here: package.el, el-get, straight.el)
-(add-to-list 'load-path "~/.emacs.d/el-get/el-get")
-(unless (require 'el-get nil 'noerror)
-  (with-current-buffer
-      (url-retrieve-synchronously
-       "https://raw.github.com/dimitri/el-get/master/el-get-install.el")
-    (defvar el-get-master-branch) ;; consumed by the installer we eval below
-    (let (el-get-master-branch)
-      (goto-char (point-max))
-      (eval-print-last-sexp))))
-(el-get 'sync) ;; sync el-get managed packages on startup
-
 ;; Emacs 30 ships use-package with :vc support.
 (require 'use-package)
 

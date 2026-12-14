@@ -796,7 +796,6 @@ selection, etc.) - kept as a stable, sta:-namespaced entry point. Honors
   "Delete all .elc files from package dirs to clear stale bytecode."
   (interactive)
   (dolist (dir (list (expand-file-name "elpa" user-emacs-directory)
-                     (expand-file-name "el-get" user-emacs-directory)
                      (expand-file-name "straight/build" user-emacs-directory)
                      (expand-file-name "straight/repos" user-emacs-directory)
                      (expand-file-name "elpaca/builds" user-emacs-directory)))

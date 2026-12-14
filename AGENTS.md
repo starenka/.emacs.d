@@ -26,7 +26,7 @@ defined in a file loaded *before* its first use.
 
 | File | Holds |
 | --- | --- |
-| `early-init.el`, `init.el` | package managers (package.el + el-get + straight.el), load order |
+| `early-init.el`, `init.el` | package managers (package.el + straight.el), load order |
 | `defuns.el` | all general-purpose `sta:` functions — the main place logic goes |
 | `global.el` | global settings, `use-package` declarations for most packages |
 | `keys.el` | every keybinding, plus the hydras (UI layer) |
@@ -110,8 +110,8 @@ command called via `call-interactively`), and say plainly if you couldn't.
 
 ## Gotchas
 
-- Three package managers coexist (package.el, el-get, straight.el). Add new
-  packages via `use-package`/package.el; don't add a fourth.
+- Two package managers coexist (package.el, straight.el). Add new
+  packages via `use-package`/package.el; don't add a third.
 - `run-tests.el` disables native-comp JIT and trampolines on purpose — a
   background compile collides with `make-process` mocks. Leave that alone.
 - Python LSP: `lsp.el` expects `pylsp` in `~/.emacs.d/.pylsp` (gitignored,

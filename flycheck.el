@@ -50,11 +50,11 @@
     ((error line-start (file-name) ":" line ": error: " (message) line-end))
   :modes yaml-mode ansible)
 
-(use-package flymake-cursor :ensure t)
 (use-package flymake
   :ensure t
-  :config
-  (require 'flymake-cursor))
+  :custom
+  ;; built-in replacement for flymake-cursor (Emacs 30+)
+  (flymake-show-diagnostics-at-end-of-line 'short))
 
 (use-package flyspell-correct
   :ensure t

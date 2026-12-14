@@ -746,13 +746,6 @@
   :config
   (sta:zone-when-idle 300))
 
-;; startup time profiler
-(use-package esup
-  :ensure :pin melpa
-  :custom
-  (esup-depth 0)) ;; https://github.com/jschaf/esup/issues/85#issuecomment-1130110196
-
-
 ;; bun install -g @agentclientprotocol/claude-agent-acp @zed-industries/codex-acp @openai/codex @github/copilot
 ;; mistral vibe (free tier): uv tool install mistral-vibe, then run `vibe --setup' once
 ;; to store the API key in ~/.vibe/.env (agent-shell uses the CLI's own credentials).

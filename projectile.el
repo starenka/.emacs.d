@@ -26,5 +26,3 @@
         (append '(".pyc" ".class" "~")
                 projectile-globally-ignored-file-suffixes))
   (define-key projectile-command-map (kbd "s s") #'deadgrep))
-
-(use-package projectile-ripgrep :ensure t)

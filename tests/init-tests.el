@@ -3,8 +3,8 @@
 (require 'ert)
 (require 'cl-lib)
 
-;; init.el does real, network-touching bootstrap at load time (el-get,
-;; straight, package archives), so it can't be `load-file'd wholesale in
+;; init.el does real, network-touching bootstrap at load time (straight,
+;; package archives), so it can't be `load-file'd wholesale in
 ;; a test run - pull just the two forms under test out of the source and
 ;; eval those instead.
 (defun init-tests--load-named-forms (path names)
