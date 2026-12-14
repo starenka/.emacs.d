@@ -26,9 +26,6 @@
   inhibit-startup-message t ;; Don't show the startup screen
   ring-bell-function 'ignore ;; turn off hells & bells
   column-number-mode t ;; Display line and column numbers
-  backup-directory-alist '(("." . "~/.emacs.d/.tmp/backups/")) ;; Make sure all backup files only live in one place
-  auto-save-file-name-transforms '((".*" "~/.emacs.d/.tmp/auto-saves/" t)) ;; dont litter autosave files
-  auto-save-list-file-prefix "~/.emacs.d/.tmp/auto-saves/.auto-save-list-"
   create-lockfiles t
   flycheck-temp-prefix "/tmp/emacs"
   lock-file-name-transforms '(("\\`/.*/\\([^/]+\\)\\'" "/tmp/emacs/\\1" t))

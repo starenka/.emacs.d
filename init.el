@@ -29,7 +29,10 @@
 
 ;; Redirect packages' state/config files to var/ and etc/ instead of the top level.
 ;; Must load before any package that writes state.
-(use-package no-littering :ensure t :demand t)
+(use-package no-littering
+  :ensure t
+  :demand t
+  :config (no-littering-theme-backups)) ; backups -> var/backup, auto-saves -> var/auto-save
 
 ;; straigt.el
 (defvar bootstrap-version)
