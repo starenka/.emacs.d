@@ -33,3 +33,9 @@ request/*
 .dap-breakpoints
 projects
 recentf
+auto-save-list/*
+forge-database.sqlite
+last-theme
+nohup.out
+projectile-frecency.eld
+*~
