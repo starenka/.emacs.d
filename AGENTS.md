@@ -8,9 +8,10 @@ long-running daemon, so a broken defun costs a restart — hence the test suite.
 1. `/issue start <name>` (Codex: `$issue start <name>`) — `.issues/<slug>/` is
    the source of truth for state and is **gitignored**, so it never shows up in
    a diff. Keep `tasks.md` / `progress.md` / `meta.md` live as you work.
-2. `git status` — the working tree usually carries untracked runtime junk
-   (`last-theme`, `nohup.out`, `projectile-frecency.eld`). Don't clean it up,
-   don't commit it.
+2. `git status` — should be clean apart from your own work. Runtime junk
+   (`last-theme`, `nohup.out`, `projectile-frecency.eld`, `forge-database.sqlite`,
+   `auto-save-list/`, `*~`) is gitignored; if a new kind appears, add it to
+   `.gitignore` rather than committing or deleting it.
 3. `just test` — establish a green baseline *before* touching anything, so a
    pre-existing failure never gets blamed on your change.
 4. Find the owning file (see Layout) and its existing tests
@@ -31,8 +32,15 @@ defined in a file loaded *before* its first use.
 | `keys.el` | every keybinding, plus the hydras (UI layer) |
 | `visage.el` | themes and faces |
 | `term.el`, `lsp.el`, `pythons.el`, `lisp.el`, `flycheck.el`, `projectile.el`, `proced.el`, `select-ac.el` | per-domain setup |
+| `debug.el` | debugging helpers, loaded just before `visage.el` |
 | `alzheimer.el` | homegrown minor mode |
+| `eless-extras.el` | **not loaded by `init.el`** — pulled in by the `eless` kitty scrollback pager, which runs `emacs -Q` |
 | `custom.el` | `custom-set-variables` dump — gitignored, never hand-edit |
+
+Load order in `init.el`: `defuns` → `global` → `term` → `select-ac` →
+`projectile` → `flycheck` → `proced` → `lsp` → `pythons` → `lisp` → `debug` →
+`visage` → `keys` → `alzheimer`. `keys.el` comes late because it references
+functions and packages from all the others.
 
 Conventions:
 
@@ -96,7 +104,9 @@ command called via `call-interactively`), and say plainly if you couldn't.
   Factor repeated scaffolding into a `defuns-tests--with-...` macro.
 - Kill-ring tests bind `kill-ring` to nil; `current-kill` reads through
   `kill-ring-yank-pointer`, so bind both when seeding existing kills.
-- Test behavior through the public defun, not internals.
+- Test behavior through the public defun, not internals. Don't grep source
+  files for text (as the removed `global-tests.el` did): it pins formatting,
+  not behavior. `keys-tests.el` parsing the shortcut alist is the one exception.
 
 ## Gotchas
 
@@ -104,7 +114,14 @@ command called via `call-interactively`), and say plainly if you couldn't.
   packages via `use-package`/package.el; don't add a fourth.
 - `run-tests.el` disables native-comp JIT and trampolines on purpose — a
   background compile collides with `make-process` mocks. Leave that alone.
+- Python LSP: `lsp.el` expects `pylsp` in `~/.emacs.d/.pylsp` (gitignored,
+  not created by anything — install steps are at the top of `lsp.el`). If it's
+  missing, lsp-mode silently starts only ruff + semgrep and go-to-definition
+  dies with "does not support method textDocument/definition".
 - `just test` runs `-Q`, but `run-tests.el` calls `package-initialize` itself so
   installed deps are on `load-path`.
 - The config runs as a daemon: after a change, the user reloads or restarts it.
-  Nothing you edit takes effect in their session automatically.
+  Nothing you edit takes effect in their session automatically. Variables
+  already set in the daemon keep their old value until re-evaluated, so even
+  `lsp-workspace-restart` won't pick up a changed `setq`.
+- Commits: no `Co-Authored-By` trailer, regardless of tool defaults.
