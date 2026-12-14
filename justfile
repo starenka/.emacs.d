@@ -9,3 +9,7 @@ test-bootstrap:
 ## startup profile: per-file and per-require load times of the real init.el
 bench:
     emacs --batch -l bench/startup.el 2>&1 | sed -n '/== init files/,$p'
+
+## micro-benchmark the side-effect-free sta: defuns (allowlist in bench/defuns.el)
+bench-defuns:
+    emacs --batch -Q -l tests/run-tests.el --eval '(setq ert-batch-backtrace-right-margin 0)' -l bench/defuns.el 2>&1 | sed -n '/== defuns/,$p'
