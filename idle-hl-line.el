@@ -7,6 +7,11 @@
   :type 'number
   :group 'hl-line)
 
+(defcustom idle-hl-line-excluded-modes '(treemacs-mode)
+  "Major modes (or derived) in which the idle highlight is never shown."
+  :type '(repeat symbol)
+  :group 'hl-line)
+
 (defvar idle-hl-line-timer nil
   "Idle timer driving `idle-hl-line-mode'.")
 
@@ -18,8 +23,10 @@
 
 (defun idle-hl-line-highlight ()
   "Highlight the current line until the next command.
-Does nothing in the minibuffer or where `hl-line-mode' already manages it."
-  (unless (or hl-line-mode global-hl-line-mode (window-minibuffer-p))
+Does nothing in the minibuffer, in `idle-hl-line-excluded-modes', or where
+`hl-line-mode' already manages it."
+  (unless (or hl-line-mode global-hl-line-mode (window-minibuffer-p)
+              (apply #'derived-mode-p idle-hl-line-excluded-modes))
     (let ((hl-line-mode t))
       (hl-line-highlight))
     (add-hook 'pre-command-hook #'idle-hl-line-unhighlight nil t)))

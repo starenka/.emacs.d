@@ -43,3 +43,22 @@
         (should-not (cl-find #'idle-hl-line-highlight timer-idle-list
                              :key #'timer--function)))
     (idle-hl-line-mode -1)))
+
+(define-derived-mode idle-hl-line-tests--excluded-mode special-mode "Excl")
+
+(ert-deftest idle-hl-line-test-skips-excluded-modes ()
+  (let ((idle-hl-line-excluded-modes '(idle-hl-line-tests--excluded-mode)))
+    (with-temp-buffer
+      (idle-hl-line-tests--excluded-mode)
+      (let ((inhibit-read-only t)) (insert "one\n"))
+      (idle-hl-line-highlight)
+      (should-not (and hl-line-overlay (overlay-buffer hl-line-overlay)))
+      (should-not (memq #'idle-hl-line-unhighlight pre-command-hook)))
+    (with-temp-buffer
+      (insert "one\n")
+      (idle-hl-line-highlight)
+      (should (overlay-buffer hl-line-overlay))
+      (idle-hl-line-unhighlight))))
+
+(ert-deftest idle-hl-line-test-treemacs-excluded-by-default ()
+  (should (memq 'treemacs-mode idle-hl-line-excluded-modes)))
