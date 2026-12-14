@@ -4,6 +4,7 @@
 .cache
 .emacs.desktop*
 .lsp-session*
+.pylsp
 .agent-shell/*
 .issues/*
 bookmarks

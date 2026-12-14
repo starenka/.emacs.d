@@ -1,4 +1,9 @@
-;; apt install python3-pylsp
+;; Python: pylsp lives in a dedicated venv, ~/.emacs.d/.pylsp (gitignored).
+;; Create it once (re-run to upgrade):
+;;   uv venv ~/.emacs.d/.pylsp
+;;   uv pip install -p ~/.emacs.d/.pylsp -U 'python-lsp-server[all,websockets]' pylsp-rope
+;; Without it lsp-mode silently starts only ruff + semgrep, and
+;; go-to-definition fails ("does not support method textDocument/definition").
 (use-package lsp-mode
   :ensure t
   :init
@@ -35,8 +40,8 @@
    lsp-diagnostics-disabled-modes '(python-mode python-ts-mode) ;; let me do flycheck myself
    lsp-file-watch-threshold 2000
    ;; Keep pylsp focused on IDE features; lint/format belongs to ruff.
-   ;; uv pip install -U 'python-lsp-server[all,websockets]' pylsp-rope
-   lsp-pylsp-server-command "/data/.envs/emacs-pylsp/bin/pylsp"
+   ;; install instructions: top of this file
+   lsp-pylsp-server-command (expand-file-name ".pylsp/bin/pylsp" user-emacs-directory)
    lsp-pylsp-plugins-autopep8-enabled nil
    lsp-pylsp-plugins-flake8-enabled nil
    lsp-pylsp-plugins-isort-enabled nil
