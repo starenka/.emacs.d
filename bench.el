@@ -5,6 +5,7 @@
 (defun sta:profiler-toggle ()
   "Start the built-in profiler (cpu+mem), or stop it and show the report.
 Returns `started' or `stopped'."
+  (interactive)
   (require 'profiler)
   (if (profiler-running-p)
       (progn (profiler-stop)
@@ -39,7 +40,7 @@ Times are in seconds. FN gets no arguments."
   (interactive (list (intern (completing-read "Benchmark function: " obarray #'fboundp t))
                      (read-number "Runs: " 10)))
   (message "%s: %s" fn (sta:benchmark-format
-                        (sta:benchmark (lambda () (funcall-interactively fn)) runs))))
+                        (sta:benchmark (lambda () (if (commandp fn) (call-interactively fn) (funcall fn))) runs))))
 
 (provide 'bench)
 ;;; bench.el ends here

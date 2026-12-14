@@ -11,6 +11,10 @@
 ;; load the real library first so the lazy `require' can't clobber the mocks
 (require 'profiler)
 
+(ert-deftest defuns-test-profiler-toggle-is-a-command ()
+  ;; the toggles hydra calls it via `call-interactively'
+  (should (commandp 'sta:profiler-toggle)))
+
 (ert-deftest defuns-test-profiler-toggle-starts-when-idle ()
   (let (started)
     (cl-letf (((symbol-function 'profiler-running-p) (lambda (&rest _) nil))
@@ -56,3 +60,23 @@
     (should (string-match-p "10 runs" s))
     (should (string-match-p "50\\.00 ms/run" s))
     (should (string-match-p "2 gc" s))))
+
+;;; sta:benchmark-command
+
+(ert-deftest defuns-test-benchmark-command-runs-commands-that-take-arguments ()
+  ;; a command like `load-file' needs its interactive spec evaluated; plain
+  ;; funcall-interactively with no args signals wrong-number-of-arguments
+  (let ((calls 0) (msg nil))
+    (cl-letf (((symbol-function 'bench-test-cmd)
+               (lambda (n) (interactive "p") (setq calls (+ calls n))))
+              ((symbol-function 'message) (lambda (fmt &rest a) (setq msg (apply #'format fmt a)))))
+      (sta:benchmark-command 'bench-test-cmd 3)
+      (should (= calls 3))
+      (should (string-match-p "3 runs" msg)))))
+
+(ert-deftest defuns-test-benchmark-command-runs-plain-functions ()
+  (let ((calls 0))
+    (cl-letf (((symbol-function 'bench-test-fn) (lambda () (setq calls (1+ calls))))
+              ((symbol-function 'message) #'ignore))
+      (sta:benchmark-command 'bench-test-fn 2)
+      (should (= calls 2)))))
