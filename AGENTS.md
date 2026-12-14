@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal Emacs config (Emacs 30.x, GNU/Linux). Everything here is loaded into a
+Personal Emacs config (Emacs 31.x, GNU/Linux). Everything here is loaded into a
 long-running daemon, so a broken defun costs a restart — hence the test suite.
 
 ## On every issue start
