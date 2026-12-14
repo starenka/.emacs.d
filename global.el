@@ -132,10 +132,9 @@
   :ensure t
   :bind ("C-M-r" . goto-last-change))
 
-;; easy line/region duplication
-(use-package duplicate-thing
-  :ensure t
-  :bind ("C-S-d" . duplicate-thing))
+;; easy line/region duplication (built-in since Emacs 29)
+(use-package emacs
+  :bind ("C-S-d" . duplicate-dwim))
 
 ;; apt install ripgrep
 (use-package deadgrep
