@@ -13,6 +13,9 @@
 ;; character-cell size hints, which can otherwise leave gaps around the frame.
 (add-to-list 'default-frame-alist '(fullscreen . maximized)) ;; start maximized
 (add-to-list 'initial-frame-alist '(fullscreen . maximized)) ;; initial frame too
+;; A daemon never prompts about a locked desktop, so a lock left by a killed
+;; daemon would silently block restoring forever; only honour live owners.
+(setopt desktop-load-locked-desktop 'check-pid)
 (desktop-save-mode 1) ;; save on exit
 (global-auto-revert-mode t) ;; sync buffers on disk change
 (set-default 'fill-column 90) ;; Line-wrapping
