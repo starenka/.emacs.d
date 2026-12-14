@@ -581,9 +581,6 @@
   (add-hook 'yaml-mode-hook '(lambda () (ansible 1))))
 
 
-;; dockerfile
-(use-package dockerfile-mode :ensure t :defer)
-
 ;; direnv
 (use-package direnv
   :ensure t

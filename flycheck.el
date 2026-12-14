@@ -33,7 +33,7 @@
    (lua-mode . flycheck-mode)
    (yaml-mode . flycheck-mode)
    (ansible-mode . flycheck-mode)
-   (dockerfile-mode . flycheck-mode)
+   (dockerfile-ts-mode . flycheck-mode)
    (css-mode . flycheck-mode)))
 
 (defun vitek/python-flycheck-ruff ()
