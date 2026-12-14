@@ -255,6 +255,46 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
           (should (file-exists-p el-file)))
       (delete-directory root t))))
 
+;;; sta:recompile-packages / sta:refresh-package-bytecode
+
+(ert-deftest defuns-test-recompile-packages-compiles-elpa-and-straight-build ()
+  (let* ((root (make-temp-file "defuns-test-recompile" t))
+         (build (expand-file-name "straight/build" root))
+         (user-emacs-directory root)
+         elpa-recompiled compiled-dirs)
+    (unwind-protect
+        (progn
+          (make-directory build t)
+          (cl-letf (((symbol-function 'package-recompile-all)
+                     (lambda () (setq elpa-recompiled t)))
+                    ((symbol-function 'byte-recompile-directory)
+                     (lambda (dir &rest _) (push dir compiled-dirs))))
+            (sta:recompile-packages))
+          (should elpa-recompiled)
+          (should (member build (mapcar #'directory-file-name compiled-dirs))))
+      (delete-directory root t))))
+
+(ert-deftest defuns-test-recompile-packages-skips-missing-straight-build ()
+  (let* ((root (make-temp-file "defuns-test-recompile" t))
+         (user-emacs-directory root)
+         compiled-dirs)
+    (unwind-protect
+        (cl-letf (((symbol-function 'package-recompile-all) #'ignore)
+                  ((symbol-function 'byte-recompile-directory)
+                   (lambda (dir &rest _) (push dir compiled-dirs))))
+          (sta:recompile-packages)
+          (should-not compiled-dirs))
+      (delete-directory root t))))
+
+(ert-deftest defuns-test-refresh-package-bytecode-nukes-then-recompiles ()
+  (let (calls)
+    (cl-letf (((symbol-function 'sta:nuke-stale-elc)
+               (lambda () (push 'nuke calls)))
+              ((symbol-function 'sta:recompile-packages)
+               (lambda () (push 'recompile calls))))
+      (sta:refresh-package-bytecode))
+    (should (equal (nreverse calls) '(nuke recompile)))))
+
 ;;; sta:native-comp-busy-p / sta:after-native-comp
 
 (defvar comp-files-queue)

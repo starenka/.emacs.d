@@ -804,12 +804,27 @@ selection, etc.) - kept as a stable, sta:-namespaced entry point. Honors
         (delete-file elc))))
   (message "Stale .elc files nuked. Restart Emacs."))
 
+(defun sta:recompile-packages ()
+  "Byte-compile every installed package that has no up-to-date .elc.
+Without this, packages load from source and re-macroexpand (and re-warn)
+on every start."
+  (package-recompile-all)
+  (let ((build (expand-file-name "straight/build" user-emacs-directory)))
+    (when (file-directory-p build)
+      (byte-recompile-directory build 0))))
+
+(defun sta:refresh-package-bytecode ()
+  "Drop stale .elc files, then rebuild them."
+  (interactive)
+  (sta:nuke-stale-elc)
+  (sta:recompile-packages))
+
 (with-eval-after-load 'straight
-  (advice-add 'straight-pull-all :after #'sta:nuke-stale-elc)
-  (advice-add 'straight-rebuild-all :after #'sta:nuke-stale-elc))
+  (advice-add 'straight-pull-all :after #'sta:refresh-package-bytecode)
+  (advice-add 'straight-rebuild-all :after #'sta:refresh-package-bytecode))
 
 (with-eval-after-load 'elpaca
-  (advice-add 'elpaca-upgrade-all :after #'sta:nuke-stale-elc))
+  (advice-add 'elpaca-upgrade-all :after #'sta:refresh-package-bytecode))
 
 (defun sta:restart-emacs-daemon ()
   "Restart the current Emacs daemon."
@@ -897,7 +912,7 @@ selection, etc.) - kept as a stable, sta:-namespaced entry point. Honors
                                              package-alist))))
                 (package-install package-desc)
                 (package-delete  old-package))))
-          (sta:nuke-stale-elc)
+          (sta:refresh-package-bytecode)
           ;; Restarting mid-compile throws the native-comp work away.
           (sta:after-native-comp
            (lambda ()
