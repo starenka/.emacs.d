@@ -18,7 +18,6 @@
 (set-default 'fill-column 90) ;; Line-wrapping
 (windmove-default-keybindings) ;;navigate between windows w/ shift+arrows
 (pixel-scroll-precision-mode 1) ;; emacs 29
-(global-company-mode -1)
 ;;(initial-buffer-choice "~/TODO")
 
 (make-directory "/tmp/emacs" t)
@@ -576,6 +575,7 @@
 
 (use-package consult-jq
   :straight (:host github :repo "bigbuger/consult-jq")
+  :after consult
   :config
   (setq consult-jq-completion-styles '(basic partial-completion)))
 

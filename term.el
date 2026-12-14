@@ -1,6 +1,9 @@
 ;;; -*- lexical-binding: t; -*-
 (use-package vterm
   :ensure t
+  :init
+  ;; read at load time: without this a fresh install (or batch run) blocks on a y-or-n prompt
+  (setq vterm-always-compile-module t)
   :config
   (setq
    vterm-max-scrollback 30000)

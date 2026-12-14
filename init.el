@@ -10,6 +10,7 @@
 (require 'package)
 (setq package-install-upgrade-built-in t) ;; allow upgrading built-ins (e.g. transient for magit)
 (setq package-archives '(("gnu" . "https://elpa.gnu.org/packages/")
+                         ("nongnu" . "https://elpa.nongnu.org/nongnu/")
                          ("melpa" . "https://melpa.org/packages/")
                          ("melpa-stable" . "https://stable.melpa.org/packages/")
                          ("jcs-elpa" . "https://jcs-emacs.github.io/jcs-elpa/packages/"))
@@ -18,6 +19,7 @@
       '(("melpa" . 10)
         ("melpa-stable" . 5)
         ("gnu" . 1)
+        ("nongnu" . 1)
         ("jcs-elpa" . 0)))
                           
 (package-initialize)
