@@ -88,6 +88,14 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
   (defuns-tests--with-python-project "pkg/src/mod.py"
     (should (equal (sta:get-file-python-path fpath) "pkg.src.mod"))))
 
+(ert-deftest defuns-test-get-file-python-path-init-is-package ()
+  (defuns-tests--with-python-project "pkg/sub/__init__.py"
+    (should (equal (sta:get-file-python-path fpath) "pkg.sub"))))
+
+(ert-deftest defuns-test-get-file-python-path-init-src-layout ()
+  (defuns-tests--with-python-project "src/pkg/__init__.py"
+    (should (equal (sta:get-file-python-path fpath) "pkg"))))
+
 (ert-deftest defuns-test-get-file-python-path-outside-project ()
   (let ((root (make-temp-file "defuns-test-nopy" t)))
     (unwind-protect

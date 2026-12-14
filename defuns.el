@@ -326,11 +326,16 @@ buffer is not visiting a file."
   "Python import path of FPATH, relative to the dir holding DOMINATING-FILE.
 Returns nil when FPATH lives outside such a project.  A leading `src'
 component is dropped: in a src-layout project the package root sits under
-src/, which is never part of the import path."
+src/, which is never part of the import path.  A trailing `__init__' is
+dropped too: pkg/__init__.py is imported as `pkg'."
   (when-let* ((root (locate-dominating-file fpath dominating-file))
               (relative (file-name-sans-extension (string-remove-prefix root fpath)))
               (parts (split-string relative "/" t)))
-    (string-join (if (and (cdr parts) (equal (car parts) "src")) (cdr parts) parts) ".")))
+    (when (and (cdr parts) (equal (car parts) "src"))
+      (pop parts))
+    (when (and (cdr parts) (equal (car (last parts)) "__init__"))
+      (setq parts (butlast parts)))
+    (string-join parts ".")))
 
 (defun sta:file-line-reference (file)
   "Return FILE:LINE for FILE, or FILE:FIRST-LAST when a region is active.
