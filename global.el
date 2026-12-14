@@ -138,21 +138,18 @@
   :bind ("C-S-d" . duplicate-thing))
 
 ;; apt install ripgrep
-(use-package rg
-  :ensure t
-  :config
-  ;; https://github.com/Wilfred/deadgrep/issues/24#issuecomment-942290197
-  (defun sta:deadgrep--include-args (rg-args)
-  "Adds flags to rigrep"
-  ;;(push "--hidden" rg-args) ;; consider hidden folders/files
-  (push "--multiline" rg-args))
-  (advice-add 'deadgrep--arguments :filter-return #'sta:deadgrep--include-args))
-
 (use-package deadgrep
   :ensure t
   :pin melpa
   :bind (:map deadgrep-mode-map
-              ("t" . sta:deadgrep-file-type)))
+              ("t" . sta:deadgrep-file-type))
+  :config
+  ;; https://github.com/Wilfred/deadgrep/issues/24#issuecomment-942290197
+  (defun sta:deadgrep--include-args (rg-args)
+    "Add flags to ripgrep."
+    ;;(push "--hidden" rg-args) ;; consider hidden folders/files
+    (push "--multiline" rg-args))
+  (advice-add 'deadgrep--arguments :filter-return #'sta:deadgrep--include-args))
 
 (use-package treemacs
   :ensure t
@@ -622,12 +619,6 @@
   (web-mode-code-indent-offset 2)
   (web-mode-enable-current-column-highlight t)
   (web-mode-engines-alist '(("django" . "\\.html\\'"))))
-
-(use-package js-auto-format-mode
-  :ensure t
-  :defer
-  :config
-  (add-hook 'js-mode-hook #'js-auto-format-mode))
 
 ;; typescript/tsx/js via built-in tree-sitter modes
 (use-package treesit-auto
