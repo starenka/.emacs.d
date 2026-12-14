@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 (use-package proced
   :ensure t
   :functions ar/proced--hook-fun
@@ -26,7 +27,7 @@ If RIGHT-ALIGN is non-nil, align STRING to the right."
     (let* ((pid (number-to-string (or (map-elt process 'pid) 0)))
            (user (or (map-elt process 'user) ""))
            (state (or (map-elt process 'state) ""))
-           (start (if-let ((value (map-elt process 'start)))
+           (start (if-let* ((value (map-elt process 'start)))
                       (proced-format-start value)
                     ""))
            (pcpu (proced-format-cpu (or (map-elt process 'pcpu) 0.0)))
@@ -54,7 +55,7 @@ If RIGHT-ALIGN is non-nil, align STRING to the right."
                       (pid (number-to-string (or (map-elt process 'pid) 0)))
                       (user (or (map-elt process 'user) ""))
                       (state (or (map-elt process 'state) ""))
-                      (start (if-let ((value (map-elt process 'start)))
+                      (start (if-let* ((value (map-elt process 'start)))
                                  (proced-format-start value)
                                ""))
                       (pcpu (proced-format-cpu (or (map-elt process 'pcpu) 0.0)))

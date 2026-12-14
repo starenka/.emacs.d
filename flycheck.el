@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 ;; apt install ansible-lint
 ;; pip install yammlint --user
 ;; hadolint: manually installed release binary in ~/.local/bin (no apt/uv package).

@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 ;;(advice-add 'load-theme :before (lambda (&rest _) (sta:disable-themes)))
 
 ;; Third-party providers for the themes in `favourite-themes'.  The remaining
@@ -89,7 +90,7 @@
 
 (defun sta:reload-theme ()
   (interactive)
-  (when-let ((theme (car custom-enabled-themes)))
+  (when-let* ((theme (car custom-enabled-themes)))
     (sta:disable-themes)
     (load-theme theme t)
     (force-mode-line-update t)))

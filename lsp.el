@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 ;; Python: pylsp lives in a dedicated venv, ~/.emacs.d/.pylsp (gitignored).
 ;; Create it once (re-run to upgrade):
 ;;   uv venv ~/.emacs.d/.pylsp

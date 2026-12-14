@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 (use-package lisp-mode
   :commands emacs-lisp-mode
   :config

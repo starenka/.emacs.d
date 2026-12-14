@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 ;; C-h c <key> to get the name
 ;; [C-x] r C-h C-h to show all keys starting with [C-x]
 

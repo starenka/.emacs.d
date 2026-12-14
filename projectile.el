@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 (defun projectile-after-switch-project-hook ()
   (sta:project-layout (projectile-project-root)))
 

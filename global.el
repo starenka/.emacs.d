@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 (require 'server)
 ;; Daemon mode already provides the server; only start it for regular sessions.
 (unless (daemonp)

@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 ;; packaging
 
 ;; https://jeffkreeftmeijer.com/emacs-native-comp-log/
@@ -25,6 +26,7 @@
   (with-current-buffer
       (url-retrieve-synchronously
        "https://raw.github.com/dimitri/el-get/master/el-get-install.el")
+    (defvar el-get-master-branch) ;; consumed by the installer we eval below
     (let (el-get-master-branch)
       (goto-char (point-max))
       (eval-print-last-sexp))))

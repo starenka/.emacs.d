@@ -1,9 +1,11 @@
+;;; -*- lexical-binding: t; -*-
 ;; at point completion: company vs corfu
 ;; minibuffer completion: vertico (display), prescient (filter/sort), orderless (matches candidates)
 ;; marginalia anotates stuff in minibuffer
 
 (use-package corfu-terminal
   :ensure t
+  :if (< emacs-major-version 31) ;; Emacs 31 has native TTY child frames
   :config
   (unless (display-graphic-p)
   (corfu-terminal-mode +1)))

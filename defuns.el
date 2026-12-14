@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 ;; window pimp funcs
 
 (defun sta:two-col-split ()
@@ -363,7 +364,7 @@ WHAT is one of `file-path', `file-name', `directory', `line-reference',
                  ('directory (and file (file-name-directory file)))
                  ('line-reference (and file (sta:file-line-reference file)))
                  ('python-path (and file (sta:get-file-python-path file)))
-                 ('python-import (when-let ((path (and file (sta:get-file-python-path file))))
+                 ('python-import (when-let* ((path (and file (sta:get-file-python-path file))))
                                    (format "from %s import " path)))
                  ('buffer-name (buffer-name))
                  ('major-mode (symbol-name major-mode)))))
@@ -373,6 +374,8 @@ WHAT is one of `file-path', `file-name', `directory', `line-reference',
           (message "\"%s\" killed" text))
       (message "Nothing to copy"))))
 
+(defvar zone-programs) ;; let-bound below; must stay dynamic
+(defvar shr-width) ;; let-bound in the eww preview; must stay dynamic
 (defun sta:zone-choose (pgm)
     "Choose zoneprg for `zone'."
     (interactive
@@ -952,7 +955,7 @@ selection, etc.) - kept as a stable, sta:-namespaced entry point. Honors
              (not (functionp 'json-rpc-connection))  ;; native json-rpc
              (executable-find "emacs-lsp-booster"))
         (progn
-          (when-let ((command-from-exec-path (executable-find (car orig-result))))  ;; resolve command from exec-path (in case not found in $PATH)
+          (when-let* ((command-from-exec-path (executable-find (car orig-result))))  ;; resolve command from exec-path (in case not found in $PATH)
             (setcar orig-result command-from-exec-path))
           (message "Using emacs-lsp-booster for %s!" orig-result)
           (cons "emacs-lsp-booster" orig-result))

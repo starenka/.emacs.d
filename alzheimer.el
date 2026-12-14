@@ -1,3 +1,4 @@
+;;; -*- lexical-binding: t; -*-
 (defvar alzheimer-mode-detailed nil
   "Toggle detailed documentation display in Alzheimer mode.")
 
@@ -97,12 +98,12 @@ FULL-DOC contains the comment followed by the full function's documentation."
 
 (defun alzheimer--get-doc (command)
   "Get the full documentation string for COMMAND."
-  (when-let ((sym (intern-soft command)))
+  (when-let* ((sym (intern-soft command)))
     (documentation sym)))
 
 (defun alzheimer--get-short-doc (command)
   "Get the first line of the documentation string for COMMAND."
-  (when-let ((doc (alzheimer--get-doc command)))
+  (when-let* ((doc (alzheimer--get-doc command)))
     (car (split-string doc "\n" t))))
 
 (defun alzheimer--mk-item (item &optional detailed-doc)
