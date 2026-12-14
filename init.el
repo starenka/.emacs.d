@@ -4,6 +4,8 @@
 ;; https://jeffkreeftmeijer.com/emacs-native-comp-log/
 (setq native-comp-async-report-warnings-errors nil)
 (setq straight-repository-branch "develop")
+;; keep the existing clone (savannah origin) instead of the github mirror straight now defaults to
+(setq straight-recipes-nongnu-elpa-url "https://git.savannah.gnu.org/git/emacs/nongnu.git")
 
 (require 'package)
 (setq package-install-upgrade-built-in t) ;; allow upgrading built-ins (e.g. transient for magit)
