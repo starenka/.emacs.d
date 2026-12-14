@@ -169,11 +169,11 @@ _M_: minimize
 (global-set-key (kbd "<f6>") #'lsp-find-references)
 ;;(global-set-key (kbd "<f6>") #'lsp-workspace-symbol)
 
-;; move buffers between windows
-(global-set-key (kbd "<M-S-up>")     'buf-move-up)
-(global-set-key (kbd "<M-S-down>")   'buf-move-down)
-(global-set-key (kbd "<M-S-left>")   'buf-move-left)
-(global-set-key (kbd "<M-S-right>")  'buf-move-right)
+;; swap buffers between windows (built-in; replaced the buffer-move package)
+(global-set-key (kbd "<M-S-up>")     #'windmove-swap-states-up)
+(global-set-key (kbd "<M-S-down>")   #'windmove-swap-states-down)
+(global-set-key (kbd "<M-S-left>")   #'windmove-swap-states-left)
+(global-set-key (kbd "<M-S-right>")  #'windmove-swap-states-right)
 
 ;; prev/next buffer kb
 (global-set-key (kbd "<C-x-left>")    'previous-buffer)

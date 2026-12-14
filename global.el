@@ -139,9 +139,6 @@
   :ensure t
   :bind ("C-M-r" . goto-last-change))
 
-;; moving buffers
-(use-package buffer-move :ensure t)
-
 ;; easy line/region duplication
 (use-package duplicate-thing
   :ensure t
