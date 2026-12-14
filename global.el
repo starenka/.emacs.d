@@ -88,7 +88,6 @@
   (delight '((abbrev-mode nil "abbrev")
             (eldoc-mode nil "eldoc")
             (apheleia-mode nil)
-            (dot-mode nil)
             ;;(super-save-mode nil "super-save")
             (overwrite-mode " Ov" t))))
 
@@ -340,11 +339,6 @@
   :ensure t
   :config
   (global-smartscan-mode 1))
-
-(use-package dot-mode
-  :ensure t
-  :init
-  (add-hook 'find-file-hook 'dot-mode-on))
 
 ;; camel, snake, etc 
 (use-package string-inflection :ensure t)
