@@ -301,7 +301,6 @@
 
 ;; show help while pressing part of the chord f.e M-q
 (use-package which-key
-  :ensure t
   :delight
   :custom
   (which-key-show-early-on-C-h t)
