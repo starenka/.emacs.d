@@ -448,9 +448,6 @@
 (use-package clojure-mode :ensure t :defer)
 (use-package cider :ensure t :defer)
 
-;;rust
-(use-package rust-mode :ensure t :defer)
-
 ;;this is java
 (use-package cc-mode
   :config
