@@ -17,3 +17,8 @@
 ;; that load AFTER early-init (e.g. the 2013-era themes). It cannot reach
 ;; Debian's /etc/emacs/site-start.d/*: Emacs loads site-start before early-init.
 (add-to-list 'warning-inhibit-types '(files missing-lexbind-cookie))
+
+;; Keep native-comp output out of the top level (must be set this early).
+(when (fboundp 'startup-redirect-eln-cache)
+  (startup-redirect-eln-cache
+   (convert-standard-filename (expand-file-name "var/eln-cache/" user-emacs-directory))))

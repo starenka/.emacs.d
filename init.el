@@ -27,6 +27,10 @@
 ;; Emacs 30 ships use-package with :vc support.
 (require 'use-package)
 
+;; Redirect packages' state/config files to var/ and etc/ instead of the top level.
+;; Must load before any package that writes state.
+(use-package no-littering :ensure t :demand t)
+
 ;; straigt.el
 (defvar bootstrap-version)
 (let ((bootstrap-file

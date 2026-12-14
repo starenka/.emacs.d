@@ -65,9 +65,10 @@
                            ;; misterioso
                            ))
 
-(defvar sta:last-theme-file (expand-file-name "last-theme" user-emacs-directory))
+(defvar sta:last-theme-file (expand-file-name "var/last-theme" user-emacs-directory))
 
 (defun sta:save-last-theme (theme &rest _)
+  (make-directory (file-name-directory sta:last-theme-file) t)
   (with-temp-file sta:last-theme-file
     (insert (symbol-name theme))))
 
