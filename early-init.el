@@ -6,7 +6,7 @@
 ;; straight warn about loading packages twice.
 (setq package-enable-at-startup nil)
 
-;; Third-party files without a lexical-binding cookie (Debian site-start.d,
-;; 2013-era themes) can't be fixed here; the warning fires for every one of
-;; them on each start. Must be set this early: site-start.d loads before init.el.
+;; Silences the warning for third-party files without a lexical-binding cookie
+;; that load AFTER early-init (e.g. the 2013-era themes). It cannot reach
+;; Debian's /etc/emacs/site-start.d/*: Emacs loads site-start before early-init.
 (add-to-list 'warning-inhibit-types '(files missing-lexbind-cookie))
