@@ -62,6 +62,7 @@
 (load custom-file 'noerror)
 
 (load-user-file "defuns.el")
+(load-user-file "idle-hl-line.el")
 (load-user-file "global.el")
 (load-user-file "term.el")
 

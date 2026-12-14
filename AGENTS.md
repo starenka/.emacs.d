@@ -34,10 +34,11 @@ defined in a file loaded *before* its first use.
 | `term.el`, `lsp.el`, `pythons.el`, `lisp.el`, `flycheck.el`, `projectile.el`, `proced.el`, `select-ac.el` | per-domain setup |
 | `debug.el` | debugging helpers, loaded just before `visage.el` |
 | `alzheimer.el` | homegrown minor mode |
+| `idle-hl-line.el` | idle-only current-line highlight (replaces the hl-line+ fork); loaded right after `defuns.el` because `global.el` enables it |
 | `eless-extras.el` | **not loaded by `init.el`** — pulled in by the `eless` kitty scrollback pager, which runs `emacs -Q` |
 | `custom.el` | `custom-set-variables` dump — gitignored, never hand-edit |
 
-Load order in `init.el`: `defuns` → `global` → `term` → `select-ac` →
+Load order in `init.el`: `defuns` → `idle-hl-line` → `global` → `term` → `select-ac` →
 `projectile` → `flycheck` → `proced` → `lsp` → `pythons` → `lisp` → `debug` →
 `visage` → `keys` → `alzheimer`. `keys.el` comes late because it references
 functions and packages from all the others.

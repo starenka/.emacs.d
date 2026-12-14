@@ -110,13 +110,7 @@
 (global-display-line-numbers-mode t)
 
 ;; hl line on idle
-(use-package hl-line+
-  :straight '(hl-line+
-              :type git
-              :host github
-              :repo "starenka/hl-line-")
-  :config
-  (toggle-hl-line-when-idle ))
+(idle-hl-line-mode 1)
 
 (use-package tramp
   :custom
