@@ -1,6 +1,7 @@
 ;;; -*- lexical-binding: t; -*-
 (use-package vterm
   :ensure t
+  :defer t
   :init
   ;; read at load time: without this a fresh install (or batch run) blocks on a y-or-n prompt
   (setq vterm-always-compile-module t)
@@ -20,6 +21,7 @@
 
 (use-package multi-vterm
   :ensure t
+  :defer t
   :config
   (setq multi-vterm-dedicated-window-height-percent 32))
 

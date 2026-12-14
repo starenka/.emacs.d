@@ -113,6 +113,7 @@
 (idle-hl-line-mode 1)
 
 (use-package tramp
+  :defer t
   :custom
   (tramp-default-method "ssh"))
 
@@ -385,11 +386,12 @@
 
 ;; Picks the project's .venv (also uv/poetry/pipenv/pyenv/conda) per buffer and
 ;; points flycheck, formatters and lsp at it. Needs `dasel' on PATH.
-(use-package pet :ensure t)
+(use-package pet :ensure t :defer t)
 
 ;; dash
 (use-package devdocs
   :ensure t
+  :defer t
   :config
   ;; M-x devdocs-install
   (setq-default devdocs-current-docs '("django~6.0"
@@ -450,6 +452,7 @@
 
 ;;this is java
 (use-package cc-mode
+  :defer t
   :config
   (add-hook 'java-mode-hook (lambda ()
               (setq-local indent-tabs-mode t

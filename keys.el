@@ -246,10 +246,12 @@ _M_: minimize
 ;;          (lambda ()
 ;;           (local-set-key (kbd "*" 'sta:direx:create-file))))
 
-(define-key vterm-mode-map [prior] 'scroll-down-command)
-(define-key vterm-mode-map [S-prior] 'scroll-down-command)
-(define-key vterm-mode-map [next] 'scroll-up-command)
-(define-key vterm-mode-map [S-next] 'scroll-up-command)
+;; vterm is deferred (term.el); touching its keymap at load time would force it in
+(with-eval-after-load 'vterm
+  (define-key vterm-mode-map [prior] 'scroll-down-command)
+  (define-key vterm-mode-map [S-prior] 'scroll-down-command)
+  (define-key vterm-mode-map [next] 'scroll-up-command)
+  (define-key vterm-mode-map [S-next] 'scroll-up-command))
 
 (global-set-key (kbd "M-a") 'zap-to-char)
 (global-set-key (kbd "M-z") 'zap-up-to-char)
