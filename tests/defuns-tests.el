@@ -340,6 +340,150 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
     (should (= count 1))
     (should-not native-comp-async-all-done-hook)))
 
+;;; sta:package-upgradable / sta:package-install-upgrades
+
+(require 'package)
+
+(defun defuns-tests--desc (name version)
+  (package-desc-create :name name :version (version-to-list version)
+                       :kind 'tar :archive "melpa"))
+
+(ert-deftest defuns-test-package-upgradable-lists-only-newer-archive-versions ()
+  (let ((package-alist `((a ,(defuns-tests--desc 'a "1.0"))
+                         (b ,(defuns-tests--desc 'b "2.0"))
+                         (c ,(defuns-tests--desc 'c "1.0"))))
+        (package-archive-contents `((a ,(defuns-tests--desc 'a "1.1"))
+                                    (b ,(defuns-tests--desc 'b "2.0")))))
+    (should (equal (sta:package-upgradable) '((a "1.0" "1.1"))))))
+
+(ert-deftest defuns-test-package-install-upgrades-deletes-only-older-versions ()
+  (let* ((old (defuns-tests--desc 'a "1.0"))
+         (new (defuns-tests--desc 'a "1.1"))
+         (package-alist (list (list 'a old)))
+         (package-archive-contents (list (list 'a new)))
+         installed deleted)
+    (cl-letf (((symbol-function 'package-install)
+               (lambda (desc &rest _)
+                 (push desc installed)
+                 (push desc (cdr (assq 'a package-alist)))))
+              ((symbol-function 'package-delete)
+               (lambda (desc &rest _) (push desc deleted))))
+      (should-not (sta:package-install-upgrades '(a))))
+    (should (equal installed (list new)))
+    (should (equal deleted (list old)))))
+
+(ert-deftest defuns-test-package-install-upgrades-skips-already-current ()
+  ;; An earlier install may have pulled this one in as a dependency.
+  (let* ((cur (defuns-tests--desc 'a "1.1"))
+         (package-alist (list (list 'a cur)))
+         (package-archive-contents (list (list 'a cur)))
+         called)
+    (cl-letf (((symbol-function 'package-install) (lambda (&rest _) (setq called t)))
+              ((symbol-function 'package-delete) (lambda (&rest _) (setq called t))))
+      (should-not (sta:package-install-upgrades '(a))))
+    (should-not called)))
+
+(ert-deftest defuns-test-package-install-upgrades-reports-failures-and-continues ()
+  (let* ((package-alist (list (list 'a (defuns-tests--desc 'a "1.0"))
+                              (list 'b (defuns-tests--desc 'b "1.0"))))
+         (package-archive-contents (list (list 'a (defuns-tests--desc 'a "1.1"))
+                                         (list 'b (defuns-tests--desc 'b "1.1"))))
+         installed)
+    (cl-letf (((symbol-function 'package-install)
+               (lambda (desc &rest _)
+                 (when (eq (package-desc-name desc) 'a) (error "boom"))
+                 (push (package-desc-name desc) installed)))
+              ((symbol-function 'package-delete) #'ignore)
+              ((symbol-function 'message) #'ignore))
+      (should (equal (sta:package-install-upgrades '(a b)) '(a))))
+    (should (equal installed '(b)))))
+
+;;; sta:package-batch
+
+(ert-deftest defuns-test-package-batch-runs-batch-emacs-and-reports-exit ()
+  (let (cmd sentinel result)
+    (cl-letf (((symbol-function 'make-process)
+               (lambda (&rest args)
+                 (setq cmd (plist-get args :command)
+                       sentinel (plist-get args :sentinel))
+                 'fake-proc))
+              ((symbol-function 'process-status) (lambda (_) 'exit))
+              ((symbol-function 'process-exit-status) (lambda (_) 0)))
+      (sta:package-batch " *defuns-test-batch*" '((foo 1))
+                         (lambda (ok buf) (setq result (list ok (bufferp buf)))))
+      (should (member "--batch" cmd))
+      (should (string-match-p "(foo 1)" (car (last cmd))))
+      (should (string-match-p "package-initialize" (car (last cmd))))
+      (funcall sentinel 'fake-proc "finished\n")
+      (should (equal result '(t t))))
+    (when (get-buffer " *defuns-test-batch*")
+      (kill-buffer " *defuns-test-batch*"))))
+
+(ert-deftest defuns-test-package-batch-sentinel-ignores-running-state ()
+  (let (sentinel called)
+    (cl-letf (((symbol-function 'make-process)
+               (lambda (&rest args) (setq sentinel (plist-get args :sentinel)) 'p))
+              ((symbol-function 'process-status) (lambda (_) 'run)))
+      (sta:package-batch " *defuns-test-batch*" nil (lambda (&rest _) (setq called t)))
+      (funcall sentinel 'p "stopped\n"))
+    (should-not called)
+    (kill-buffer " *defuns-test-batch*")))
+
+;;; sta:package-upgrade-all
+
+(defmacro defuns-tests--with-batch-capture (&rest body)
+  "Run BODY with `sta:package-batch' recording calls in `batches'."
+  `(let (batches)
+     (cl-letf (((symbol-function 'sta:package-batch)
+                (lambda (name forms callback)
+                  (push (list name forms callback) batches))))
+       ,@body)))
+
+(ert-deftest defuns-test-package-upgrade-all-does-not-block-and-installs-after-confirm ()
+  (defuns-tests--with-batch-capture
+   (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) t))
+             ((symbol-function 'message) #'ignore))
+     (sta:package-upgrade-all)
+     (should (= (length batches) 1))
+     (let ((buf (generate-new-buffer " *defuns-test-check*")))
+       (unwind-protect
+           (progn
+             (with-current-buffer buf
+               (insert "noise\nsta:result ((a \"1.0\" \"1.1\"))\n"))
+             (funcall (nth 2 (car batches)) t buf))
+         (kill-buffer buf)))
+     (should (= (length batches) 2))
+     (should (string-match-p (regexp-quote "(sta:package-install-upgrades '(a))")
+                             (prin1-to-string (nth 1 (car batches))))))))
+
+(ert-deftest defuns-test-package-upgrade-all-declined-installs-nothing ()
+  (defuns-tests--with-batch-capture
+   (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) nil))
+             ((symbol-function 'message) #'ignore))
+     (sta:package-upgrade-all)
+     (let ((buf (generate-new-buffer " *defuns-test-check*")))
+       (unwind-protect
+           (progn
+             (with-current-buffer buf (insert "sta:result ((a \"1.0\" \"1.1\"))\n"))
+             (funcall (nth 2 (car batches)) t buf))
+         (kill-buffer buf)))
+     (should (= (length batches) 1)))))
+
+(ert-deftest defuns-test-package-upgrade-all-up-to-date-installs-nothing ()
+  (defuns-tests--with-batch-capture
+   (let (msgs)
+     (cl-letf (((symbol-function 'message)
+                (lambda (fmt &rest args) (push (apply #'format fmt args) msgs))))
+       (sta:package-upgrade-all)
+       (let ((buf (generate-new-buffer " *defuns-test-check*")))
+         (unwind-protect
+             (progn
+               (with-current-buffer buf (insert "sta:result nil\n"))
+               (funcall (nth 2 (car batches)) t buf))
+           (kill-buffer buf)))
+       (should (= (length batches) 1))
+       (should (member "All packages are up to date" msgs))))))
+
 ;;; sta:file-line-reference
 
 (defmacro defuns-tests--with-project-buffer (file &rest body)

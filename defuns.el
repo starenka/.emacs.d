@@ -889,43 +889,124 @@ on every start."
     (push fn sta:native-comp-pending)
     (add-hook 'native-comp-async-all-done-hook #'sta:native-comp-flush-pending)))
 
-(defun sta:package-upgrade-all ()
-  "Upgrade all packages automatically without showing *Packages* buffer."
-  (interactive)
-  (package-refresh-contents)
+;; Upgrades run in `emacs -Q --batch' children so the daemon never blocks on
+;; network, installs or byte-compilation.  Sequential on purpose: parallel
+;; installs race on shared dependencies and the archive cache.
+(defun sta:package-upgradable ()
+  "Return (NAME OLD NEW) version strings for installed packages with a newer archive version."
   (let (upgrades)
-    (cl-flet ((get-version (name where)
-                (let ((pkg (cadr (assq name where))))
-                  (when pkg
-                    (package-desc-version pkg)))))
-      (dolist (package (mapcar #'car package-alist))
-        (let ((in-archive (get-version package package-archive-contents)))
-          (when (and in-archive
-                     (version-list-< (get-version package package-alist)
-                                     in-archive))
-            (push (cadr (assq package package-archive-contents))
-                  upgrades)))))
-    (if upgrades
-        (when (yes-or-no-p
-               (message "Upgrade %d package%s (%s)? "
-                        (length upgrades)
-                        (if (= (length upgrades) 1) "" "s")
-                        (mapconcat #'package-desc-full-name upgrades ", ")))
-          (save-window-excursion
-            (dolist (package-desc upgrades)
-              (let ((old-package (cadr (assq (package-desc-name package-desc)
-                                             package-alist))))
-                (package-install package-desc)
-                (package-delete  old-package))))
-          (sta:refresh-package-bytecode)
-          ;; Restarting mid-compile throws the native-comp work away.
-          (sta:after-native-comp
-           (lambda ()
-             (if (daemonp)
-                 (when (yes-or-no-p "Packages upgraded. Restart the Emacs daemon now? ")
-                   (sta:restart-emacs-daemon))
-               (message "Packages upgraded. Restart Emacs to load the new code.")))))
-      (message "All packages are up to date"))))
+    (dolist (entry package-alist)
+      (let* ((name (car entry))
+             (installed (package-desc-version (cadr entry)))
+             (available (cadr (assq name package-archive-contents))))
+        (when (and available
+                   (version-list-< installed (package-desc-version available)))
+          (push (list name
+                      (package-version-join installed)
+                      (package-version-join (package-desc-version available)))
+                upgrades))))
+    (nreverse upgrades)))
+
+(defun sta:package-install-upgrades (names)
+  "Install the newest archive version of each of NAMES, then delete older ones.
+Return the names that failed."
+  (let (failed)
+    (dolist (name names)
+      (condition-case err
+          (let* ((new (cadr (assq name package-archive-contents)))
+                 (newv (and new (package-desc-version new))))
+            (when (and new
+                       (not (cl-some (lambda (d) (not (version-list-< (package-desc-version d) newv)))
+                                     (cdr (assq name package-alist)))))
+              (package-install new)
+              ;; Never delete >= the new version: an earlier install may have
+              ;; already pulled this package in as a dependency.
+              (dolist (old (cl-remove-if-not
+                            (lambda (d) (version-list-< (package-desc-version d) newv))
+                            (cdr (assq name package-alist))))
+                (package-delete old))))
+        (error (push name failed)
+               (message "sta: failed to upgrade %s: %s" name (error-message-string err)))))
+    (nreverse failed)))
+
+(defun sta:package-batch (buffer-name forms callback)
+  "Run FORMS in a batch Emacs with the package setup, output to BUFFER-NAME.
+CALLBACK is called with (SUCCESS BUFFER) once the process exits."
+  (let* ((buf (get-buffer-create buffer-name))
+         (setup `((require 'package)
+                  (setq package-archives ',package-archives
+                        package-archive-priorities ',package-archive-priorities
+                        package-user-dir ,package-user-dir
+                        package-install-upgrade-built-in t)
+                  (package-initialize)
+                  (load ,(expand-file-name "defuns.el" user-emacs-directory) nil t)))
+         (program (expand-file-name invocation-name invocation-directory)))
+    (with-current-buffer buf (erase-buffer))
+    (make-process
+     :name "sta-package-batch"
+     :buffer buf
+     :command (list program "-Q" "--batch" "--eval"
+                    (prin1-to-string `(progn ,@setup ,@forms)))
+     :connection-type 'pipe
+     :noquery t
+     :sentinel (lambda (proc _event)
+                 (when (memq (process-status proc) '(exit signal))
+                   (funcall callback (eq (process-exit-status proc) 0) buf))))
+    buf))
+
+(defun sta:package-upgrade--read-result (buffer)
+  "Read the form printed after the last `sta:result' marker in BUFFER."
+  (with-current-buffer buffer
+    (save-excursion
+      (goto-char (point-max))
+      (when (re-search-backward "^sta:result " nil t)
+        (goto-char (match-end 0))
+        (ignore-errors (read (current-buffer)))))))
+
+(defun sta:package-upgrade--installed (success buffer)
+  "Report the outcome of the install batch in BUFFER and offer a restart."
+  (if (not success)
+      (progn (display-buffer buffer)
+             (message "Package upgrade finished with errors, see %s" (buffer-name buffer)))
+    ;; Restarting mid-compile throws the native-comp work away.
+    (sta:after-native-comp
+     (lambda ()
+       (if (daemonp)
+           (when (yes-or-no-p "Packages upgraded. Restart the Emacs daemon now? ")
+             (sta:restart-emacs-daemon))
+         (message "Packages upgraded. Restart Emacs to load the new code."))))))
+
+(defun sta:package-upgrade--checked (success buffer)
+  "Offer to install the upgrades the check batch printed into BUFFER."
+  (let ((upgrades (and success (sta:package-upgrade--read-result buffer))))
+    (cond
+     ((not success)
+      (display-buffer buffer)
+      (message "Checking for package upgrades failed, see %s" (buffer-name buffer)))
+     ((null upgrades) (message "All packages are up to date"))
+     ((yes-or-no-p
+       (format "Upgrade %d package%s (%s)? "
+               (length upgrades)
+               (if (= (length upgrades) 1) "" "s")
+               (mapconcat (lambda (u) (format "%s %s -> %s" (nth 0 u) (nth 1 u) (nth 2 u)))
+                          upgrades ", ")))
+      (message "Upgrading %d package(s) in the background..." (length upgrades))
+      (sta:package-batch
+       "*package-upgrade*"
+       `((let ((failed (sta:package-install-upgrades ',(mapcar #'car upgrades))))
+           (unless failed (sta:refresh-package-bytecode))
+           (kill-emacs (if failed 1 0))))
+       #'sta:package-upgrade--installed)))))
+
+(defun sta:package-upgrade-all ()
+  "Upgrade all packages in background Emacs processes, without blocking."
+  (interactive)
+  (message "Checking for package upgrades...")
+  (sta:package-batch
+   " *package-upgrade-check*"
+   '((package-refresh-contents)
+     (princ (format "\nsta:result %S\n" (sta:package-upgradable))))
+   #'sta:package-upgrade--checked))
 
 
 (defun sta:buffer-path ()
