@@ -1386,6 +1386,21 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
         (should (= 1 (length (directory-files root nil directory-files-no-dot-files-regexp))))
         (should-not (car (directory-files root nil "\\`[0-9]\\{4\\}-")))))))
 
+;;; sta:llm-offtopic-launch
+
+(ert-deftest defuns-test-llm-offtopic-launch-names-frame-for-wm-rule ()
+  ;; The frame name becomes the X WM_CLASS instance, which the awesome rule
+  ;; matches to make this a small floating side frame; the nil fullscreen stops
+  ;; Emacs requesting a maximize (default-frame-alist) that overrides the rule.
+  (let (args)
+    (cl-letf (((symbol-function 'start-process)
+               (lambda (&rest a) (setq args a))))
+      (sta:llm-offtopic-launch "/tmp/x/")
+      (let ((i (member "-F" args)))
+        (should i)
+        (should (equal (car (read-from-string (cadr i)))
+                       '((name . "llm-offtopic") (fullscreen) (width . 100) (height . 43))))))))
+
 ;;; sta:read-string-preselected
 
 (defun defuns-tests--preselected-after (command)

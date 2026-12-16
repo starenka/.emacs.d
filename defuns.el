@@ -461,7 +461,12 @@ neutralised so NAME can't escape ROOT, and a taken name gets a -N suffix."
 
 (defun sta:llm-offtopic-launch (dir)
   "Open a fresh emacsclient frame running an agent-shell in DIR."
-  (start-process "llm-offtopic" nil "emacsclient" "-c" "-e"
+  ;; -F name: becomes the X WM_CLASS instance, matched by the awesome rule
+  ;; that makes this a small floating side frame (rc.lua, instance llm-offtopic).
+  ;; Nil fullscreen: Emacs would otherwise request maximize and override it.
+  (start-process "llm-offtopic" nil "emacsclient" "-c"
+                 "-F" (format "%S" '((name . "llm-offtopic") (fullscreen) (width . 100) (height . 43)))
+                 "-e"
                  (format "%S" `(sta:llm-offtopic-agent-shell ,dir))))
 
 (defun llm-offtopic ()
