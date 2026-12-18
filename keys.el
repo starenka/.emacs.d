@@ -148,7 +148,7 @@ _M_: minimize
   ("r" . sta:region-to-browser)
   ("s" . sta:go-to-text-scratch)
   ("e" . sta:go-to-scratch)
-  ("t" . sta:snakecase-translit-region)
+  ("t" . sta:cycle-themes)
   ("u" . lsp-find-references)
   ("v a" . magit-blame-addition)
   ("v b" . sta:git-history-dwim)
@@ -256,7 +256,6 @@ _M_: minimize
 (global-set-key (kbd "M-a") 'zap-to-char)
 (global-set-key (kbd "M-z") 'zap-up-to-char)
 
-(global-set-key (kbd "C-c t") 'sta:cycle-themes)
 
 ;; `kill -USR1 <daemon pid>' dumps a diagnostic report even when emacsclient
 ;; can't get through (handled whenever Lisp next polls for input).
