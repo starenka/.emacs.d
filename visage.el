@@ -1,6 +1,24 @@
 ;;; -*- lexical-binding: t; -*-
 ;;(advice-add 'load-theme :before (lambda (&rest _) (sta:disable-themes)))
 
+;; https://pawelbx.github.io/emacs-theme-gallery/
+;; C-q / h cycles all of these; C-q t only those with `:selected t'.
+;; `:package' names the package providing the theme, which gets installed
+;; automatically (`:pin' picks the archive); themes without it ship with Emacs.
+;; Not `use-package' syntax: `:pin' merely mirrors its keyword and takes the
+;; archive as a string.  Installing is done by `sta:ensure-theme-packages'.
+(defvar sta:themes
+  '((twilight-bright :selected t :package twilight-bright-theme)
+    (hemisu-dark :package hemisu-theme)
+    (adwaita-dark :selected t :package adwaita-dark-theme)
+    (hemisu-light :package hemisu-theme)
+    (alect-light :package alect-themes)
+    (monokai :package monokai-theme :pin "melpa")
+    (tsdh-light)
+    (tsdh-dark)
+    (misterioso)))
+
+
 (with-eval-after-load 'ace-window
   (custom-set-faces
    '(aw-leading-char-face ((t (:inherit region
@@ -44,22 +62,6 @@
 
 (setq-default cursor-type '(box . 4))
 
-;; https://pawelbx.github.io/emacs-theme-gallery/
-;; C-q / h cycles all of these; C-q t only those with `:selected t'.
-;; `:package' names the package providing the theme, which gets installed
-;; automatically (`:pin' picks the archive); themes without it ship with Emacs.
-;; Not `use-package' syntax: `:pin' merely mirrors its keyword and takes the
-;; archive as a string.  Installing is done by `sta:ensure-theme-packages'.
-(defvar sta:themes
-  '((twilight-bright :selected t :package twilight-bright-theme)
-    (hemisu-dark :selected t :package hemisu-theme)
-    (adwaita-dark :package adwaita-dark-theme)
-    (hemisu-light :package hemisu-theme)
-    (alect-light :package alect-themes)
-    (monokai :package monokai-theme :pin "melpa")
-    (tsdh-light)
-    (tsdh-dark)
-    (misterioso)))
 
 (defun sta:theme-names (&optional selected-only)
   (cl-loop for (name . props) in sta:themes
