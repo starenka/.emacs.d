@@ -96,14 +96,14 @@ _M_: minimize
 (dolist (f '(sta:profiler-toggle sta:benchmark-command))
   (autoload f (expand-file-name "bench.el" user-emacs-directory) nil t))
 
-(defhydra sta:toggles (:hint nil)
+(defhydra sta:toggles (:hint nil :timeout 5)
   "
 ^Zoom^             ^Toggles^           ^Misc^
 ───────────────────────────────────────────────────────────
 [_i_] zoom in      [_a_] abbrev        [_d_] debug
 [_o_] zoom out     [_f_] fill          [_t_] truncate lines
 [_0_] resetzoom    [_w_] whitespace    [_v_] view mode
-^ ^                [_r_] read-only     [_h_] cycle themes
+^ ^                [_r_] read-only     [_h_] all themes
 ^ ^                [_p_] profiler      [_b_] benchmark fn
 
 "
@@ -118,7 +118,7 @@ _M_: minimize
   ("w" whitespace-mode)
   ("v" view-mode)
   ("r" read-only-mode)
-  ("h" sta:cycle-themes)
+  ("h" sta:cycle-all-themes)
   ("p" sta:profiler-toggle)
   ("b" sta:benchmark-command)
 
