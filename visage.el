@@ -1,7 +1,9 @@
 ;;; -*- lexical-binding: t; -*-
 ;;(advice-add 'load-theme :before (lambda (&rest _) (sta:disable-themes)))
 
-;; https://pawelbx.github.io/emacs-theme-gallery/
+;; Theme sources with screenshots:
+;;   https://pawelbx.github.io/emacs-theme-gallery/
+;;   https://emacsthemes.com
 ;; C-q / h cycles all of these; C-q t only those with `:selected t'.
 ;; `:package' names the package providing the theme, which gets installed
 ;; automatically (`:pin' picks the archive); themes without it ship with Emacs.
