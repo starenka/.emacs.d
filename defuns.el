@@ -1179,3 +1179,69 @@ the globally configured server."
              (consp lsp-pylsp-server-command)
              (null (car lsp-pylsp-server-command)))
     (kill-local-variable 'lsp-pylsp-server-command)))
+;;; otp — wrappers over the `otp' CLI (/prac/letools/otp; pass + pass-otp)
+
+(defvar sta:otp-program "otp")
+
+(defun sta:otp--run (&rest args)
+  "Run the otp CLI with ARGS; return its trimmed stdout or signal its stderr.
+stderr is kept apart because uv reports (re)installing the script's deps there."
+  (let ((errfile (make-temp-file "otp-stderr-")))
+    (unwind-protect
+        (with-temp-buffer
+          (let ((status (apply #'call-process sta:otp-program nil (list t errfile) nil args))
+                (out (string-trim (buffer-string))))
+            (unless (eql status 0)
+              (let ((err (string-trim (with-temp-buffer
+                                        (insert-file-contents errfile)
+                                        (buffer-string)))))
+                (user-error "%s" (if (string-empty-p err) (format "otp %s failed" (car args)) err))))
+            out))
+      (delete-file errfile))))
+
+(defun sta:otp-names ()
+  "OTP entries in the password store."
+  (split-string (sta:otp--run "list") "\n" t))
+
+(defun sta:otp-code (name)
+  "Current OTP code for pass entry NAME."
+  (let ((out (sta:otp--run "code" name)))
+    (unless (string-match-p "\\`[0-9]+\\'" out)
+      (user-error "otp code %s: unexpected output" name))
+    out))
+
+(defun sta:otp-copy (name)
+  "Copy the current OTP code for NAME to the kill ring."
+  (interactive
+   (list (completing-read "OTP: " (or (sta:otp-names) (user-error "No OTP entries")) nil t)))
+  (kill-new (sta:otp-code name))
+  (message "%s: code copied (%ds left)" name (- 30 (mod (truncate (float-time)) 30))))
+
+(defun sta:otp--start-import (&rest args)
+  (let ((buf (get-buffer-create "*otp import*")))
+    (with-current-buffer buf (erase-buffer))
+    (display-buffer buf)
+    (make-process :name "otp-import" :buffer buf :connection-type 'pipe
+                  :command (append (list sta:otp-program "import") args))))
+
+(defun sta:otp-import (files)
+  "Import a Google Authenticator export into pass from QR image FILES.
+With FILES nil, scan the export QR codes with the webcam. Interactively: the
+marked files in Dired, an image prompt with a prefix argument, else the webcam."
+  (interactive
+   (list (cond ((derived-mode-p 'dired-mode) (dired-get-marked-files))
+               (current-prefix-arg (list (read-file-name "Authenticator export QR image: "))))))
+  (apply #'sta:otp--start-import (mapcar #'expand-file-name files)))
+
+(defun sta:otp-import-uri (uri)
+  "Import an otpauth-migration:// URI, read without echo or history.
+It goes to the CLI over stdin, never on the command line."
+  (interactive (list (read-passwd "otpauth-migration:// URI: ")))
+  (let ((proc (sta:otp--start-import "-"))
+        (line (concat uri "\n")))
+    (unwind-protect
+        (progn (process-send-string proc line)
+               (process-send-eof proc))
+      (clear-string line)
+      (clear-string uri))
+    proc))

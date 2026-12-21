@@ -143,6 +143,8 @@ _M_: minimize
   ("l a" . agent-shell)
   ("l o" . llm-offtopic)
   ("l p" . llm-offtopic-persistent)
+  ("o" . sta:otp-copy)
+  ("O" . sta:otp-import)
   ("p" . sta:package-upgrade-all)
   ("P" . sta:new-project)
   ("r" . sta:region-to-browser)

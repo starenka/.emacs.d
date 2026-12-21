@@ -37,5 +37,10 @@
     (should (eq (cdr (assoc "." bindings)) 'sta:copy-as-kill/body))
     (should-not (rassq 'sta:copy-buffer-file-name-as-kill bindings))))
 
+(ert-deftest keys-test-otp-bindings ()
+  (let ((bindings (keys-tests--shortcut-bindings)))
+    (should (eq (cdr (assoc "o" bindings)) 'sta:otp-copy))
+    (should (eq (cdr (assoc "O" bindings)) 'sta:otp-import))))
+
 (provide 'keys-tests)
 ;;; keys-tests.el ends here

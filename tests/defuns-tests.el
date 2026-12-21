@@ -1639,3 +1639,104 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
      (should (equal (buffer-list) bufs))
      (should (equal (mapcar #'window-edges (window-list)) edges))
      (should (eq (selected-window) (defuns-tests--win "*t-log*"))))))
+
+;;; sta:otp — wrappers over the `otp' CLI (/prac/letools/otp)
+
+;; call-process DESTINATION: a buffer, t (current), or (REAL-DEST ERROR-DEST).
+(defun defuns-tests--proc-buffer (dest)
+  (let ((d (if (consp dest) (car dest) dest)))
+    (if (eq d t) (current-buffer) d)))
+
+(defmacro defuns-tests--with-otp-cli (status output &rest body)
+  "Run BODY with `call-process' faking the otp CLI; calls land in `calls'.
+OUTPUT is (STDOUT . STDERR) or just STDOUT; STDERR honours the destination form."
+  (declare (indent 2))
+  `(let ((calls nil))
+     (cl-letf (((symbol-function 'call-process)
+                (lambda (prog _in buf _disp &rest args)
+                  (push (cons prog args) calls)
+                  (let* ((out ,output)
+                         (stdout (if (consp out) (car out) out))
+                         (stderr (if (consp out) (cdr out) "")))
+                    (with-current-buffer (defuns-tests--proc-buffer buf) (insert stdout))
+                    (pcase buf
+                      (`(,_ ,(and (pred stringp) file))
+                       (let ((file-name-handler-alist nil))
+                         (write-region stderr nil file nil 'silent)))
+                      (`(,_ t) (with-current-buffer (defuns-tests--proc-buffer buf)
+                                 (insert stderr)))))
+                  ,status)))
+       ,@body)))
+
+(defmacro defuns-tests--with-make-process (&rest body)
+  "Run BODY with `make-process' recorded into `spec' and stdin into `sent'."
+  `(let ((spec nil) (sent nil) (eof nil))
+     (cl-letf (((symbol-function 'make-process)
+                (lambda (&rest args) (setq spec args) 'fake-proc))
+               ((symbol-function 'process-send-string)
+                (lambda (_p s) (push (copy-sequence s) sent)))
+               ((symbol-function 'process-send-eof) (lambda (_p) (setq eof t)))
+               ((symbol-function 'display-buffer) #'ignore))
+       ,@body)))
+
+(ert-deftest defuns-test-otp-names ()
+  (defuns-tests--with-otp-cli 0 "otp/GitHub/alice\notp/solo\n"
+    (should (equal (sta:otp-names) '("otp/GitHub/alice" "otp/solo")))
+    (should (equal (car calls) '("otp" "list")))))
+
+(ert-deftest defuns-test-otp-names-failure ()
+  (defuns-tests--with-otp-cli 2 '("" . "otp: password store isn't initialised\n")
+    (let ((err (should-error (sta:otp-names) :type 'user-error)))
+      (should (string-search "isn't initialised" (cadr err))))))
+
+(ert-deftest defuns-test-otp-ignores-uv-stderr-noise ()
+  ;; uv reports (re)installing the script's deps on stderr
+  (defuns-tests--with-otp-cli 0 '("otp/a\n" . "Installed 3 packages in 29ms\n")
+    (should (equal (sta:otp-names) '("otp/a"))))
+  (defuns-tests--with-otp-cli 0 '("123456\n" . "Installed 3 packages in 29ms\n")
+    (should (equal (sta:otp-code "otp/a") "123456"))))
+
+(ert-deftest defuns-test-otp-code ()
+  (defuns-tests--with-otp-cli 0 "123456\n"
+    (should (equal (sta:otp-code "otp/a") "123456"))
+    (should (equal (car calls) '("otp" "code" "otp/a")))))
+
+(ert-deftest defuns-test-otp-code-failure ()
+  (defuns-tests--with-otp-cli 1 '("" . "otp: pass otp otp/a failed: passfile not found\n")
+    (let ((err (should-error (sta:otp-code "otp/a") :type 'user-error)))
+      (should (string-search "passfile not found" (cadr err))))))
+
+(ert-deftest defuns-test-otp-code-rejects-non-numeric-output ()
+  (defuns-tests--with-otp-cli 0 "gpg: WARNING: something\n123456\n"
+    (should-error (sta:otp-code "otp/a") :type 'user-error)))
+
+(ert-deftest defuns-test-otp-copy ()
+  (let ((kill-ring nil) (kill-ring-yank-pointer nil) (messages nil))
+    (cl-letf (((symbol-function 'sta:otp-code) (lambda (_) "654321"))
+              ((symbol-function 'message)
+               (lambda (fmt &rest args) (push (apply #'format fmt args) messages))))
+      (sta:otp-copy "otp/GitHub/alice")
+      (should (equal (current-kill 0 t) "654321"))
+      (should (string-match-p "otp/GitHub/alice.*s left" (car messages))))))
+
+(ert-deftest defuns-test-otp-import-files ()
+  (defuns-tests--with-make-process
+    (sta:otp-import '("/tmp/a.png" "~/b.jpg"))
+    (should (equal (plist-get spec :command)
+                   (list "otp" "import" "/tmp/a.png" (expand-file-name "~/b.jpg"))))
+    (should (equal (buffer-name (plist-get spec :buffer)) "*otp import*"))))
+
+(ert-deftest defuns-test-otp-import-webcam ()
+  (defuns-tests--with-make-process
+    (sta:otp-import nil)
+    (should (equal (plist-get spec :command) '("otp" "import")))))
+
+(ert-deftest defuns-test-otp-import-uri-goes-over-stdin ()
+  (defuns-tests--with-make-process
+    (let ((uri (copy-sequence "otpauth-migration://offline?data=SECRET")))
+      (sta:otp-import-uri uri)
+      (should (equal (plist-get spec :command) '("otp" "import" "-")))
+      (should (equal sent '("otpauth-migration://offline?data=SECRET\n")))
+      (should eof)
+      ;; the caller's copy of the seed blob is wiped
+      (should-not (string-search "SECRET" uri)))))
