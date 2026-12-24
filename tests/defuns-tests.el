@@ -1388,18 +1388,15 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
 
 ;;; sta:llm-offtopic-launch
 
-(ert-deftest defuns-test-llm-offtopic-launch-names-frame-for-wm-rule ()
-  ;; The frame name becomes the X WM_CLASS instance, which the awesome rule
-  ;; matches to make this a small floating side frame; the nil fullscreen stops
-  ;; Emacs requesting a maximize (default-frame-alist) that overrides the rule.
+(ert-deftest defuns-test-llm-offtopic-launch-opens-normal-frame ()
+  ;; No -F: the frame gets the same geometry as any other (maximized).
   (let (args)
     (cl-letf (((symbol-function 'start-process)
                (lambda (&rest a) (setq args a))))
       (sta:llm-offtopic-launch "/tmp/x/")
-      (let ((i (member "-F" args)))
-        (should i)
-        (should (equal (car (read-from-string (cadr i)))
-                       '((name . "llm-offtopic") (fullscreen) (width . 100) (height . 43))))))))
+      (should (equal (cddr args)
+                     '("emacsclient" "-c" "-e"
+                       "(sta:llm-offtopic-agent-shell \"/tmp/x/\")"))))))
 
 ;;; sta:read-string-preselected
 
