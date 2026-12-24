@@ -161,16 +161,12 @@ none exists, or if the current buffer is already a term."
   (bookmark-set name))
 
 (defun sta:new-project (dir)
-  "Create DIR (with parents), `git init' it, register it with projectile and switch to it."
+  "`wk init' DIR (creates it with parents; git, venv, templates, registry) and switch to it."
   (interactive (list (read-directory-name "New project: " "~/")))
   (let ((dir (file-name-as-directory (expand-file-name dir))))
-    (make-directory dir t)
-    ;; git init on an existing repo is harmless (reinitializes)
-    (let ((default-directory dir))
-      (unless (zerop (call-process "git" nil nil nil "init"))
-        (user-error "git init failed in %s" dir)))
-    (projectile-add-known-project dir)
-    (projectile-switch-project-by-name dir)))
+    (unless (zerop (call-process "wk" nil nil nil "init" (directory-file-name dir)))
+      (user-error "wk init failed in %s" dir))
+    (projectile-add-and-switch-project dir)))
 
 (defun sta:projectile-prune-known-projects (projects)
   "Split PROJECTS into (KEPT MISSING DUPLICATES).

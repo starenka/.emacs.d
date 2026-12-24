@@ -1484,28 +1484,35 @@ BODY sees `root' and `fpath' bound to the project root and the created file."
 
 ;;; sta:new-project
 
-(ert-deftest defuns-test-new-project-creates-repo-registers-and-switches ()
-  (let* ((root (make-temp-file "newproj" t))
-         (dir (expand-file-name "prac/dino" root))
-         (added nil) (switched nil))
-    (unwind-protect
-        (cl-letf (((symbol-function 'projectile-add-known-project) (lambda (d) (push d added)))
-                  ((symbol-function 'projectile-switch-project-by-name) (lambda (d &rest _) (push d switched))))
-          (sta:new-project dir)
-          (should (file-directory-p (expand-file-name ".git" dir)))
-          (should (equal added (list (file-name-as-directory dir))))
-          (should (equal switched (list (file-name-as-directory dir)))))
-      (delete-directory root t))))
+(defmacro defuns-tests--with-new-project (&rest body)
+  "Run BODY with ROOT a temp dir, `wk' mocked (calls pushed on WK-CALLS) and
+`projectile-add-and-switch-project' mocked (dirs pushed on SWITCHED)."
+  `(let* ((root (make-temp-file "newproj" t))
+          (wk-calls nil) (switched nil)
+          (orig (symbol-function 'call-process)))
+     (unwind-protect
+         (cl-letf (((symbol-function 'projectile-add-and-switch-project)
+                    (lambda (d &rest _) (push d switched)))
+                   ((symbol-function 'call-process)
+                    (lambda (prog &rest args)
+                      (if (equal prog "wk")
+                          (progn (push (nthcdr 3 args) wk-calls) 0)
+                        (apply orig prog args)))))
+           ,@body)
+       (delete-directory root t))))
 
-(ert-deftest defuns-test-new-project-existing-repo-is-not-an-error ()
-  (let* ((root (make-temp-file "newproj" t)))
-    (unwind-protect
-        (cl-letf (((symbol-function 'projectile-add-known-project) #'ignore)
-                  ((symbol-function 'projectile-switch-project-by-name) #'ignore))
-          (sta:new-project root)
-          (sta:new-project root)
-          (should (file-directory-p (expand-file-name ".git" root))))
-      (delete-directory root t))))
+(ert-deftest defuns-test-new-project-runs-wk-init-and-switches ()
+  (defuns-tests--with-new-project
+   (let ((dir (expand-file-name "prac/dino" root)))
+     (sta:new-project (concat dir "/"))
+     (should (equal wk-calls (list (list "init" dir))))
+     (should (equal switched (list (file-name-as-directory dir)))))))
+
+(ert-deftest defuns-test-new-project-wk-failure-is-a-user-error ()
+  (defuns-tests--with-new-project
+   (cl-letf (((symbol-function 'call-process) (lambda (&rest _) 1)))
+     (should-error (sta:new-project (expand-file-name "x" root)) :type 'user-error)
+     (should-not switched))))
 
 ;;; sta:projectile-prune-known-projects
 
